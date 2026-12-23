@@ -2,7 +2,7 @@
 #=============================== ZONE DES IMPORTS ===============================
 
 #=============================== ZONE D'INITIALISATION ===============================
-__version__ = "3.4.6"
+__version__ = "4.0.0"
 __authors__ = ["CUISSET Mattéo"]
 __license__ = "MIT"
 __copyright__ = "Copyright 2022, CUISSET Mattéo"

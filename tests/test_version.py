@@ -1,4 +1,5 @@
 """Tests de la version : une seule source, partagée par le module et le paquet."""
+import re
 import shutil
 import subprocess
 import sys
@@ -47,6 +48,14 @@ class TestVersion(unittest.TestCase):
             ]
 
         self.assertEqual(versions, [debug_sys.__version__])
+
+    def test_version_courante_dans_le_changelog(self):
+        """La version courante a sa section datée : la CI de publication en tire les notes."""
+        changelog = Path(RACINE, "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertRegex(
+            changelog,
+            rf"(?m)^## {re.escape(debug_sys.__version__)} - \d{{4}}-\d{{2}}-\d{{2}}$",
+        )
 
 
 if __name__ == "__main__":

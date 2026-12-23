@@ -152,6 +152,7 @@ class Logger:
 
         Avertit :
         - UserWarning : Si une archive doit être créée et que saving_folder n'est pas un dossier existant.
+            L'avertissement est émis une fois le log archivé et effacé.
 
         Retourne :
         - bool : True si le fichier log a été effacé et éventuellement archivé avec succès, False sinon,
@@ -159,37 +160,40 @@ class Logger:
 
         """
 
+        log_folder = os.path.dirname(self.file)
+        folder_missing = False
         try:
             if os.path.isfile(self.file):
                 with self._lock, open(self.file, 'r+', encoding="UTF8") as log_file:
                     logs = log_file.read()
                     if archive and logs:
-                        self._write_archive(self._archive_folder(saving_folder), logs)
+                        folder_missing = saving_folder is not None and not os.path.isdir(saving_folder)
+                        self._write_archive(log_folder if saving_folder is None or folder_missing else saving_folder, logs)
                     log_file.seek(0)
                     log_file.write('')
                     log_file.truncate()
-                return True
-            return False
+            else:
+                return False
         except Exception as e:
             print(f"Une erreur s'est produite : {e}")
             return False
+        # Un avertissement peut appeler du code de l'appelant, qui écrit peut-être dans ce log : attendre l'effacement.
+        if folder_missing:
+            self._warn_missing_folder(saving_folder, log_folder)
+        return True
     
-    def _archive_folder(self, saving_folder: str | None) -> str:
-        """Renvoie le dossier demandé ou, à défaut, celui du log, en avertissant si le dossier demandé n'existe pas."""
-        if saving_folder is not None and os.path.isdir(saving_folder):
-            return saving_folder
-        log_folder = os.path.dirname(self.file)
-        if saving_folder is not None:
-            # Désigne la ligne de l'appelant, que l'appel passe par LogManager ou non.
-            stacklevel, frame = 1, sys._getframe()
-            while frame and frame.f_globals.get('__package__') == __package__:
-                stacklevel, frame = stacklevel + 1, frame.f_back
-            warnings.warn(
-                f"Le dossier d'archive '{saving_folder}' n'existe pas : "
-                f"l'archive est placée dans '{os.path.abspath(log_folder)}'.",
-                stacklevel=stacklevel,
-            )
-        return log_folder
+    @staticmethod
+    def _warn_missing_folder(saving_folder: str, log_folder: str) -> None:
+        """Avertit que l'archive a été placée dans le dossier du log, car le dossier demandé n'existe pas."""
+        # Désigne la ligne de l'appelant, que l'appel passe par LogManager ou non.
+        stacklevel, frame = 1, sys._getframe()
+        while frame and frame.f_globals.get('__package__') == __package__:
+            stacklevel, frame = stacklevel + 1, frame.f_back
+        warnings.warn(
+            f"Le dossier d'archive '{saving_folder}' n'existe pas : "
+            f"l'archive a été placée dans '{os.path.abspath(log_folder)}'.",
+            stacklevel=stacklevel,
+        )
 
     @staticmethod
     def _archive_name(logs: str) -> str:

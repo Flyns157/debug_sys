@@ -3,6 +3,7 @@ import os
 import tempfile
 import unittest
 import warnings
+from unittest import mock
 
 from debug_sys.log_manager import LogManager
 from debug_sys.logger import Logger
@@ -59,6 +60,27 @@ class TestDossierArchiveAbsent(unittest.TestCase):
         with self.assertWarns(UserWarning) as avertissement:
             self.assertTrue(self.logger.clear_logs(saving_folder=self.logger.file))
         self._verifier_repli(avertissement, self.logger.file)
+
+    def test_avertissement_enregistre_dans_le_meme_log(self):
+        """Un avertissement redirigé vers le log en cours d'archivage n'est pas effacé avec lui."""
+        def showwarning(message, *args, **options):
+            """Enregistre l'avertissement dans le log au lieu de l'afficher."""
+            self.logger.log("WARNING", message, 1000)
+
+        with warnings.catch_warnings(), mock.patch("warnings.showwarning", showwarning):
+            warnings.simplefilter("always")
+            self.assertTrue(self.logger.clear_logs(saving_folder=self.absent))
+        with open(self.logger.file, encoding="utf-8") as log:
+            self.assertIn(f"'{self.absent}'", log.read())
+
+    def test_avertissement_transforme_en_erreur(self):
+        """Avec un filtre « error », l'appelant reçoit l'erreur et l'archive est déjà écrite."""
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            with self.assertRaises(UserWarning):
+                self.logger.clear_logs(saving_folder=self.absent)
+        self.assertTrue(os.path.exists(os.path.join(self.dossier, ARCHIVE)))
+        self.assertEqual(os.path.getsize(self.logger.file), 0)
 
     def test_sans_avertissement(self):
         """Rien n'est signalé si le dossier existe, n'est pas demandé ou ne sert pas."""

@@ -12,6 +12,8 @@ Les changements des versions 3.4.6 et antérieures n'ont pas été consignés ic
 
 ### Modifié
 
+- **Changement incompatible :** `LogManager.clear_logs()` lève une `ValueError` pour un logger inconnu, comme `log()` et `print_logs()`, au lieu d'afficher un message et de renvoyer `False` (#18).
+
 ### Supprimé
 
 ### Corrigé

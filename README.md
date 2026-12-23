@@ -27,7 +27,7 @@ This project provides a comprehensive logging system that allows developers to t
 Before you begin, ensure you have the following software installed:
 
 ```bash
-Python 3.12 or above
+Python 3.10 or above
 ```
 
 ### Installation

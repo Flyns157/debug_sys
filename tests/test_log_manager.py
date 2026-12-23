@@ -1,3 +1,4 @@
+"""Tests du gestionnaire de logs (LogManager)."""
 import unittest
 import os
 import tempfile

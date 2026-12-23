@@ -18,7 +18,8 @@ class Logger:
         Initialise un objet Logger.
 
         Args:
-            file (str, optional): Le nom du fichier journal, créé s'il n'existe pas.
+            file (str, optional): Le nom du fichier journal, créé s'il n'existe pas,
+                                  avec ses dossiers parents.
                                   L'extension '.log' est ajoutée si elle manque. Par défaut, 'gaza.log'.
 
         Retourne:
@@ -28,6 +29,9 @@ class Logger:
         self.num_log = 0
         # create the file log
         if not os.path.exists(self.file):
+            folder = os.path.dirname(self.file)
+            if folder:  # Vide pour un nom de fichier sans dossier.
+                os.makedirs(folder, exist_ok=True)
             with open(self.file, 'w', encoding="UTF8") as log_file:
                 log_file.write(f'(-) : {datetime.now()} : INITIALIZE LOGGER AND CREATE FILE LOG\n')
 
@@ -157,14 +161,21 @@ class Logger:
 
         Args:
             num_lines (int, optional): Le nombre de lignes à afficher. Par défaut, 10.
+                                       Avec 0, rien n'est affiché.
 
         Retourne:
             None
+
+        Lève:
+            ValueError: Si num_lines est négatif.
         """
+        if num_lines < 0:
+            raise ValueError(f"Le nombre de lignes doit être positif ou nul : {num_lines}")
         try:
             with open(self.file, 'r', encoding="UTF8") as file:
-                lines = file.readlines()[-num_lines:]
-                for line in lines:
+                lines = file.readlines()
+                # Un découpage [-num_lines:] renverrait tout le fichier pour 0.
+                for line in lines[max(len(lines) - num_lines, 0):]:
                     print(line.strip())
         except Exception as e:
             print(f"Une erreur s'est produite : {e}")

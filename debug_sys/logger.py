@@ -26,7 +26,7 @@ class Logger:
         if not os.path.exists(file):
             with open(file, 'w', encoding="UTF8") as file:file.write(f'(-) : {datetime.now()} : INITIALIZE LOGGER AND CREATE FILE LOG\n')
 
-    def log(self, msg_type: str | list[str], msg_content: str, content_size_limit: int = 150) -> None:
+    def log(self, msg_type: object | list[object], msg_content: object, content_size_limit: int = 150) -> None:
         """
         Enregistre un message dans un fichier journal spécifié.
 
@@ -36,8 +36,9 @@ class Logger:
         spécifiée, seuls les premiers caractères jusqu'à la limite sont enregistrés.
 
         Args:
-            msg_type (str | list[str]): Le ou les types du message à enregistrer.
-            msg_content (str): Le contenu du message à enregistrer.
+            msg_type (object | list[object]): Le ou les types du message à enregistrer, convertis avec str().
+            msg_content (object): Le contenu du message à enregistrer (texte, exception, nombre, None...),
+                                  converti avec str().
             content_size_limit (int, optional): La limite de taille du contenu du message.
                                                 Par défaut, elle est fixée à 150 caractères.
 
@@ -46,9 +47,9 @@ class Logger:
         """
         self.num_log += 1
         try:
-            if isinstance(msg_type, (list, tuple)): msg_type = ' | '.join(msg_type)
+            if isinstance(msg_type, (list, tuple)): msg_type = ' | '.join(map(str, msg_type))
             with open(self.file, 'a', encoding="UTF8") as file:
-                file.write(f'({self.num_log}) : {datetime.now()} : {msg_type} : {msg_content[:content_size_limit]}\n')
+                file.write(f'({self.num_log}) : {datetime.now()} : {msg_type} : {str(msg_content)[:content_size_limit]}\n')
         except Exception as e:
             with open(self.file, 'a', encoding="UTF8") as file:
                 file.write(f'({self.num_log}) : {datetime.now()} : LOG_ERROR : {e}\n')

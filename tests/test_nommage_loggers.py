@@ -56,6 +56,38 @@ class TestNommageLoggers(unittest.TestCase):
         a, b = Logger("l/a.log"), Logger("m/a.log")
         self.assertEqual(LogManager(a, autre=b).loggers, {"A": a, "autre": b})
 
+    def test_add_logger_nom_deja_pris_leve_une_erreur(self):
+        """L'erreur cite le nom et le fichier existant, dont le logger reste utilisable."""
+        manager = LogManager()
+        manager.add_logger("api", "l/a.log")
+        existant = manager["api"]
+        with self.assertRaises(ValueError) as contexte:
+            manager.add_logger("api", "m/b.log")
+        for extrait in ("'api'", "l/a.log"):
+            self.assertIn(extrait, str(contexte.exception))
+        self.assertIs(manager["api"], existant)
+        self.assertFalse(os.path.exists("m/b.log"))
+        manager.log("api", "INFO", "toujours actif")
+        with open("l/a.log", encoding="UTF8") as fichier:
+            self.assertIn("toujours actif", fichier.read())
+
+    def test_add_logger_refuse_un_nom_du_constructeur(self):
+        """Un logger passé au constructeur est protégé de la même façon."""
+        a = Logger("l/a.log")
+        manager = LogManager(a)
+        with self.assertRaises(ValueError):
+            manager.add_logger("A", "m/b.log")
+        self.assertIs(manager.A, a)
+
+    def test_remplacement_volontaire(self):
+        """Retirer l'ancien logger permet de réutiliser son nom, sans toucher à son fichier."""
+        manager = LogManager()
+        manager.add_logger("api", "l/a.log")
+        del manager.loggers["api"]
+        manager.add_logger("api", "m/b.log")
+        self.assertEqual(manager.api.file, "m/b.log")
+        self.assertTrue(os.path.exists("l/a.log"))
+
 
 if __name__ == "__main__":
     unittest.main()

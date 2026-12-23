@@ -67,6 +67,8 @@ class LogManager:
         """
         Ajoute un nouveau logger dans le gestionnaire de logs.
 
+        Pour remplacer volontairement un logger, retirez d'abord l'ancien : del manager.loggers['api'].
+
         Paramètres :
             name (str): Le nom du logger à ajouter.
             file (str, facultatif):   Le nom du fichier journal dans lequel enregistrer les messages.
@@ -75,10 +77,18 @@ class LogManager:
         Retourne :
             None
 
+        Lève :
+            ValueError: Si un logger porte déjà ce nom. Il reste en place et aucun fichier n'est créé.
+
         Avertit :
             UserWarning: Si le nom est déjà celui d'un attribut du gestionnaire, comme 'log'.
                          Le logger reste accessible par manager['log'], mais pas par manager.log.
         """
+        if name in self.loggers:
+            raise ValueError(
+                f"Un logger porte déjà le nom '{name}' : '{self.loggers[name].file}'. "
+                f"Choisissez un autre nom, ou retirez-le d'abord avec del manager.loggers[{name!r}]."
+            )
         self._warn_if_masked(name)
         self.loggers[name] = Logger(file)
 

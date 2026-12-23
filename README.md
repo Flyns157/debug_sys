@@ -114,7 +114,12 @@ named_manager.SERVER.log('INFO', 'Named after its file.')
 named_manager.worker.log('INFO', 'Named by its keyword.')
 ```
 
-If two loggers passed to `LogManager(...)` have the same name, it raises `ValueError`: pass one of them by keyword to rename it. Calling `add_logger()` with an existing name replaces that logger.
+If two loggers passed to `LogManager(...)` have the same name, it raises `ValueError`: pass one of them by keyword to rename it. Calling `add_logger()` with an existing name also raises `ValueError`: the existing logger stays in place and no file is created. To replace a logger on purpose, remove it first; its log file is kept:
+
+```python
+del log_manager.loggers['example_logger']
+log_manager.add_logger('example_logger', 'other.log')
+```
 
 A name that is already an attribute of `LogManager`, such as `log`, triggers a `UserWarning`. That logger is only reachable with square brackets: `log_manager['log']`.
 

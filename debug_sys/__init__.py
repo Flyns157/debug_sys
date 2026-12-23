@@ -1,6 +1,7 @@
-#=============================== IMPORTS ZONE ===============================
+"""Module simplifié de gestion de logs."""
+#=============================== ZONE DES IMPORTS ===============================
 
-#=============================== INIT ZONE ===============================
+#=============================== ZONE D'INITIALISATION ===============================
 __version__ = "3.4.6"
 __authors__ = ["CUISSET Mattéo"]
 __license__ = "MIT"
@@ -8,7 +9,7 @@ __copyright__ = "Copyright 2022, CUISSET Mattéo"
 __status__ = "dev"
 
 
-#=============================== MAIN ZONE ===============================
+#=============================== ZONE PRINCIPALE ===============================
 from .logger import Logger
 from .log_manager import LogManager
 from .debug_system import Config, DebugSys, Levels, Types

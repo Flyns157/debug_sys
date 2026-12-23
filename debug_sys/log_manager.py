@@ -1,23 +1,26 @@
+"""Gestion de plusieurs loggers, désignés par leur nom."""
 import os
 import warnings
 
 from .logger import Logger
 
 class LogManager:
+    """Regroupe des loggers et leur transmet les opérations d'après leur nom."""
+
     def __init__(self, *args, **kwargs) -> None:
         """
         Initialise un gestionnaire avec des loggers existants.
 
-        Args:
+        Paramètres :
             *args (Logger): Loggers nommés d'après leur fichier, sans dossier ni extension '.log',
                             en majuscules : './l/a.log' donne 'A'.
             **kwargs (Logger): Loggers nommés par leur mot-clé, tel quel.
 
-        Lève:
+        Lève :
             TypeError: Si un argument n'est pas un Logger.
             ValueError: Si deux loggers ont le même nom.
 
-        Avertit:
+        Avertit :
             UserWarning: Si un nom est déjà celui d'un attribut du gestionnaire (voir add_logger).
         """
         for logger in args + tuple(kwargs.values()):
@@ -55,7 +58,7 @@ class LogManager:
         raise AttributeError(f"L'objet 'LogManager' n'a pas d'attribut '{name}'")
 
     def __getitem__(self, name: str) -> Logger:
-        # Access the logger by its name using subscript notation
+        """Donne accès à un logger par son nom, entre crochets."""
         if name in self.loggers:
             return self.loggers[name]
         raise KeyError(f"L'objet 'LogManager' n'a pas de logger '{name}'")
@@ -64,15 +67,15 @@ class LogManager:
         """
         Ajoute un nouveau logger dans le gestionnaire de logs.
 
-        Args:
+        Paramètres :
             name (str): Le nom du logger à ajouter.
-            file (str, optional):   Le nom du fichier journal dans lequel enregistrer les messages.
-                                    Par défaut, 'gaza.log'.
+            file (str, facultatif):   Le nom du fichier journal dans lequel enregistrer les messages.
+                                      Par défaut, 'gaza.log'.
 
-        Retourne:
+        Retourne :
             None
 
-        Avertit:
+        Avertit :
             UserWarning: Si le nom est déjà celui d'un attribut du gestionnaire, comme 'log'.
                          Le logger reste accessible par manager['log'], mais pas par manager.log.
         """
@@ -83,16 +86,16 @@ class LogManager:
         """
         Enregistre un message dans le fichier journal d'un logger spécifié.
 
-        Args:
+        Paramètres :
             name (str): Le nom du logger dans lequel enregistrer le message.
             msg_type (object | list[object]): Le ou les types du message à enregistrer, convertis avec str().
             msg_content (object): Le contenu du message à enregistrer (texte, exception, nombre, None...),
                                   converti avec str().
-            content_size_limit (int, optional): La limite de taille du contenu du message.
-                                                Par défaut, elle est fixée à 150 caractères.
-                                                Un message plus long est coupé et se termine par « … ».
+            content_size_limit (int, facultatif): La limite de taille du contenu du message.
+                                                  Par défaut, elle est fixée à 150 caractères.
+                                                  Un message plus long est coupé et se termine par « … ».
 
-        Retourne:
+        Retourne :
             None
         """
         if name in self.loggers:
@@ -104,22 +107,22 @@ class LogManager:
         """
         Efface le contenu d'un fichier log d'un logger spécifié et l'archive éventuellement dans un dossier spécifié.
 
-        Args:
+        Paramètres :
             name (str): Le nom du logger dont le fichier log sera effacé.
-            archive (bool, optional):   Si True, le fichier log sera archivé avant d'être effacé.
-                                        Par défaut, True.
-            saving_folder (str, optional): Chemin d'accès du dossier dans lequel l'archive du fichier log
-                                            sera sauvegardée. Si aucun dossier n'est spécifié ou si le dossier n'existe pas,
-                                            l'archive sera sauvegardée dans le même dossier que le fichier log d'origine.
-                                            Par défaut, None.
+            archive (bool, facultatif):   Si True, le fichier log sera archivé avant d'être effacé.
+                                          Par défaut, True.
+            saving_folder (str, facultatif): Chemin d'accès du dossier dans lequel l'archive du fichier log
+                                              sera sauvegardée. Si aucun dossier n'est spécifié ou si le dossier n'existe pas,
+                                              l'archive sera sauvegardée dans le même dossier que le fichier log d'origine.
+                                              Par défaut, None.
 
-        Retourne:
+        Retourne :
             bool: True si le fichier log a été effacé et éventuellement archivé avec succès, False sinon.
 
-        Lève:
+        Lève :
             ValueError: Si aucun logger ne porte ce nom.
 
-        Avertit:
+        Avertit :
             UserWarning: Si une archive doit être créée et que saving_folder n'est pas un dossier existant.
         """
         if name in self.loggers:
@@ -131,15 +134,15 @@ class LogManager:
         """
         Affiche les derniers messages enregistrés dans le fichier log d'un logger spécifié.
 
-        Args:
+        Paramètres :
             name (str): Le nom du logger dont les messages seront affichés.
-            limit (int, optional): Le nombre de messages à afficher. Par défaut, 10.
-                                   Avec 0, rien n'est affiché.
+            limit (int, facultatif): Le nombre de messages à afficher. Par défaut, 10.
+                                     Avec 0, rien n'est affiché.
 
-        Retourne:
+        Retourne :
             None
 
-        Lève:
+        Lève :
             ValueError: Si le logger n'existe pas ou si limit est négatif.
         """
         if name in self.loggers:

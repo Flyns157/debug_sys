@@ -1,3 +1,4 @@
+"""Enregistrement de messages dans un fichier journal."""
 from datetime import datetime
 from itertools import count
 import os
@@ -29,19 +30,19 @@ class Logger:
 
         Si le fichier existe déjà, la numérotation reprend après le plus grand numéro présent.
 
-        Args:
-            file (str, optional): Le nom du fichier journal, créé s'il n'existe pas,
-                                  avec ses dossiers parents.
-                                  L'extension '.log' est ajoutée si elle manque. Par défaut, 'gaza.log'.
+        Paramètres :
+            file (str, facultatif): Le nom du fichier journal, créé s'il n'existe pas,
+                                    avec ses dossiers parents.
+                                    L'extension '.log' est ajoutée si elle manque. Par défaut, 'gaza.log'.
 
-        Retourne:
+        Retourne :
             None
         """
         self.file = file if file.endswith('.log') else file + '.log'
         # Réentrant : un log() déclenché pendant un autre dans le même thread (signal, __del__) ne bloque pas.
         self._lock = threading.RLock()
         self.num_log = self._last_number()
-        # create the file log
+        # Crée le fichier log.
         if not os.path.exists(self.file):
             folder = os.path.dirname(self.file)
             if folder:  # Vide pour un nom de fichier sans dossier.
@@ -94,15 +95,15 @@ class Logger:
         Une entrée occupe toujours une seule ligne : les sauts de ligne du type et du
         contenu sont échappés (un retour à la ligne devient les deux caractères \\n).
 
-        Args:
+        Paramètres :
             msg_type (object | list[object]): Le ou les types du message à enregistrer, convertis avec str().
             msg_content (object): Le contenu du message à enregistrer (texte, exception, nombre, None...),
                                   converti avec str().
-            content_size_limit (int, optional): La limite de taille du contenu du message.
-                                                Par défaut, elle est fixée à 150 caractères.
-                                                Elle s'applique avant l'échappement des sauts de ligne.
+            content_size_limit (int, facultatif): La limite de taille du contenu du message.
+                                                  Par défaut, elle est fixée à 150 caractères.
+                                                  Elle s'applique avant l'échappement des sauts de ligne.
 
-        Retourne:
+        Retourne :
             None
         """
         # Les conversions en texte appellent du code de l'appelant : les faire avant de prendre le verrou.
@@ -248,14 +249,14 @@ class Logger:
         avec un numéro d'entrée, la date et l'heure actuelles, le type de message et
         le contenu du message.
 
-        Args:
-            num_lines (int, optional): Le nombre de lignes à afficher. Par défaut, 10.
-                                       Avec 0, rien n'est affiché.
+        Paramètres :
+            num_lines (int, facultatif): Le nombre de lignes à afficher. Par défaut, 10.
+                                         Avec 0, rien n'est affiché.
 
-        Retourne:
+        Retourne :
             None
 
-        Lève:
+        Lève :
             ValueError: Si num_lines est négatif.
         """
         if num_lines < 0:

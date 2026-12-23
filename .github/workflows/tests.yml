@@ -1,0 +1,45 @@
+# Lance la suite de tests et vérifie le contenu du paquet construit.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Python ${{ matrix.python-version }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      # Un échec sur une combinaison ne masque pas le résultat des autres.
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Installer les dépendances
+        run: python -m pip install -r requirements.txt
+      - name: Lancer les tests
+        run: python -m unittest discover -v
+
+  paquet:
+    name: Contenu du paquet
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Construire le wheel
+        run: python -m pip wheel . --no-deps --wheel-dir dist
+      - name: Vérifier que seul debug_sys est installé
+        run: |
+          unzip -p dist/*.whl '*.dist-info/top_level.txt' | tee top_level.txt
+          test "$(cat top_level.txt)" = "debug_sys"

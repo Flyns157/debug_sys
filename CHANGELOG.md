@@ -15,3 +15,5 @@ Les changements des versions 3.4.6 et antérieures n'ont pas été consignés ic
 ### Supprimé
 
 ### Corrigé
+
+- L'installation depuis l'archive source n'échoue plus : l'archive contient `requirements.txt`, lu par `setup.py` (#3).

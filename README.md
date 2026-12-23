@@ -14,6 +14,7 @@ DEBUGSYS is a custom implementation of a debugging system designed to provide de
     - [Logger Names](#logger-names)
     - [Using DebugSys](#using-debugsys)
     - [Running the Tests](#running-the-tests)
+    - [Releasing a Version](#releasing-a-version)
   - [Features](#features)
   - [Contributing](#contributing)
   - [License](#license)
@@ -165,6 +166,12 @@ python -m unittest discover -v
 ```
 
 Tests live in the `tests` folder, with one `test_<topic>.py` file per topic. GitHub Actions runs them on every pull request and on every push to `dev`.
+
+### Releasing a Version
+1. On `dev`, set `__version__` in `debug_sys/__init__.py` and move the "Non publié" lines of CHANGELOG.md under a `## X.Y.Z - YYYY-MM-DD` heading.
+2. Open a pull request from `dev` to `main` and merge it.
+
+GitHub Actions then runs the tests, puts the `vX.Y.Z` tag on the merged commit and creates a GitHub release with the changelog notes, the wheel and the source archive. If that version already has a tag, nothing is released. Packages are not uploaded to PyPI.
 
 ## Features
 Multiple Loggers: Manage multiple loggers with different configurations.

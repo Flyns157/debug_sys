@@ -1,17 +1,57 @@
+import os
+import warnings
+
 from .logger import Logger
 
 class LogManager:
     def __init__(self, *args, **kwargs) -> None:
+        """
+        Initialise un gestionnaire avec des loggers existants.
+
+        Args:
+            *args (Logger): Loggers nommés d'après leur fichier, sans dossier ni extension '.log',
+                            en majuscules : './l/a.log' donne 'A'.
+            **kwargs (Logger): Loggers nommés par leur mot-clé, tel quel.
+
+        Lève:
+            TypeError: Si un argument n'est pas un Logger.
+            ValueError: Si deux loggers ont le même nom.
+
+        Avertit:
+            UserWarning: Si un nom est déjà celui d'un attribut du gestionnaire (voir add_logger).
+        """
         for logger in args + tuple(kwargs.values()):
             if not isinstance(logger, Logger):
                 raise TypeError(f"All arguments must be of type 'Logger', not '{type(logger).__name__}'")
-        # Store loggers in a dictionary by uppercased names
-        self.loggers = {**kwargs, **{logger.file.split('.', 1)[0].upper(): logger for logger in args}}
+        self.loggers = dict(kwargs)
+        for logger in args:
+            name = os.path.basename(logger.file).removesuffix('.log').upper()
+            if name in self.loggers:
+                raise ValueError(
+                    f"Deux loggers portent le nom '{name}' : '{self.loggers[name].file}' et '{logger.file}'. "
+                    "Passez l'un d'eux par mot-clé pour lui donner un autre nom."
+                )
+            self.loggers[name] = logger
+        for name in self.loggers:
+            self._warn_if_masked(name)
+
+    def _warn_if_masked(self, name: str) -> None:
+        """Avertit si 'manager.<name>' désigne un attribut du gestionnaire et non le logger de ce nom."""
+        # dir() plutôt que hasattr() : __getattr__ ferait passer les loggers pour des attributs.
+        if name in dir(self):
+            warnings.warn(
+                f"Le logger '{name}' porte le nom d'un attribut de LogManager : 'manager.{name}' ne le désigne pas. "
+                f"Utilisez manager['{name}'] ou choisissez un autre nom.",
+                stacklevel=3,  # Désigne la ligne qui appelle le constructeur ou add_logger.
+            )
 
     def __getattr__(self, name: str) -> Logger:
-        # Access the logger by its name
-        if name in self.loggers:
-            return self.loggers[name]
+        """Donne accès à un logger par son nom, comme un attribut."""
+        # copy et pickle lisent des attributs avant que loggers existe : passer par
+        # self.loggers rappellerait __getattr__ sans fin.
+        loggers = vars(self).get("loggers", {})
+        if name in loggers:
+            return loggers[name]
         raise AttributeError(f"'LogManager' object has no attribute '{name}'")
 
     def __getitem__(self, name: str) -> Logger:
@@ -31,19 +71,26 @@ class LogManager:
 
         Retourne:
             None
+
+        Avertit:
+            UserWarning: Si le nom est déjà celui d'un attribut du gestionnaire, comme 'log'.
+                         Le logger reste accessible par manager['log'], mais pas par manager.log.
         """
+        self._warn_if_masked(name)
         self.loggers[name] = Logger(file)
 
-    def log(self, name: str, msg_type: str | list[str], msg_content: str, content_size_limit: int = 150) -> None:
+    def log(self, name: str, msg_type: object | list[object], msg_content: object, content_size_limit: int = 150) -> None:
         """
         Enregistre un message dans le fichier journal d'un logger spécifié.
 
         Args:
             name (str): Le nom du logger dans lequel enregistrer le message.
-            msg_type (str | list[str]): Le ou les types du message à enregistrer.
-            msg_content (str): Le contenu du message à enregistrer.
+            msg_type (object | list[object]): Le ou les types du message à enregistrer, convertis avec str().
+            msg_content (object): Le contenu du message à enregistrer (texte, exception, nombre, None...),
+                                  converti avec str().
             content_size_limit (int, optional): La limite de taille du contenu du message.
                                                 Par défaut, elle est fixée à 150 caractères.
+                                                Un message plus long est coupé et se termine par « … ».
 
         Retourne:
             None
@@ -71,6 +118,9 @@ class LogManager:
 
         Lève:
             ValueError: Si aucun logger ne porte ce nom.
+
+        Avertit:
+            UserWarning: Si une archive doit être créée et que saving_folder n'est pas un dossier existant.
         """
         if name in self.loggers:
             return self.loggers[name].clear_logs(archive, saving_folder)
@@ -84,9 +134,13 @@ class LogManager:
         Args:
             name (str): Le nom du logger dont les messages seront affichés.
             limit (int, optional): Le nombre de messages à afficher. Par défaut, 10.
+                                   Avec 0, rien n'est affiché.
 
         Retourne:
             None
+
+        Lève:
+            ValueError: Si le logger n'existe pas ou si limit est négatif.
         """
         if name in self.loggers:
             self.loggers[name].print_logs(limit)

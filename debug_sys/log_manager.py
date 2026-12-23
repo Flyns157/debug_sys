@@ -118,6 +118,9 @@ class LogManager:
 
         Lève:
             ValueError: Si aucun logger ne porte ce nom.
+
+        Avertit:
+            UserWarning: Si une archive doit être créée et que saving_folder n'est pas un dossier existant.
         """
         if name in self.loggers:
             return self.loggers[name].clear_logs(archive, saving_folder)

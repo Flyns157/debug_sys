@@ -2,7 +2,9 @@ from datetime import datetime
 from itertools import count
 import os
 import re
+import sys
 import threading
+import warnings
 
 # Début d'une entrée : « (numéro) : AAAA-MM-JJ HH:MM:SS », le numéro étant « - » à la création du fichier.
 ENTRY_DATE = re.compile(r'\((?:[0-9]+|-)\) : ([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2})')
@@ -148,28 +150,51 @@ class Logger:
             sauvegardée dans le même dossier que le fichier log d'origine.
             Par défaut, None.
 
+        Avertit :
+        - UserWarning : Si une archive doit être créée et que saving_folder n'est pas un dossier existant.
+            L'avertissement est émis une fois le log archivé et effacé.
+
         Retourne :
         - bool : True si le fichier log a été effacé et éventuellement archivé avec succès, False sinon,
             par exemple si le fichier log n'existe pas.
 
         """
 
+        log_folder = os.path.dirname(self.file)
+        folder_missing = False
         try:
             if os.path.isfile(self.file):
                 with self._lock, open(self.file, 'r+', encoding="UTF8") as log_file:
                     logs = log_file.read()
                     if archive and logs:
-                        folder = saving_folder if saving_folder is not None and os.path.isdir(saving_folder) else os.path.dirname(self.file)
-                        self._write_archive(folder, logs)
+                        folder_missing = saving_folder is not None and not os.path.isdir(saving_folder)
+                        self._write_archive(log_folder if saving_folder is None or folder_missing else saving_folder, logs)
                     log_file.seek(0)
                     log_file.write('')
                     log_file.truncate()
-                return True
-            return False
+            else:
+                return False
         except Exception as e:
             print(f"Une erreur s'est produite : {e}")
             return False
+        # Un avertissement peut appeler du code de l'appelant, qui écrit peut-être dans ce log : attendre l'effacement.
+        if folder_missing:
+            self._warn_missing_folder(saving_folder, log_folder)
+        return True
     
+    @staticmethod
+    def _warn_missing_folder(saving_folder: str, log_folder: str) -> None:
+        """Avertit que l'archive a été placée dans le dossier du log, car le dossier demandé n'existe pas."""
+        # Désigne la ligne de l'appelant, que l'appel passe par LogManager ou non.
+        stacklevel, frame = 1, sys._getframe()
+        while frame and frame.f_globals.get('__package__') == __package__:
+            stacklevel, frame = stacklevel + 1, frame.f_back
+        warnings.warn(
+            f"Le dossier d'archive '{saving_folder}' n'existe pas : "
+            f"l'archive a été placée dans '{os.path.abspath(log_folder)}'.",
+            stacklevel=stacklevel,
+        )
+
     @staticmethod
     def _archive_name(logs: str) -> str:
         """Renvoie le nom d'archive, sans extension, tiré de la première entrée ou, à défaut, de l'heure actuelle."""

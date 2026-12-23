@@ -25,3 +25,4 @@ Les changements des versions 3.4.6 et antérieures n'ont pas été consignés ic
 - Un message ou un type contenant un saut de ligne ne peut plus imiter une fausse entrée : les sauts de ligne sont échappés de façon visible (`\n`, `\r`…) et chaque entrée occupe une seule ligne. (#9)
 - `Logger('foo')` ne crée plus de fichier `foo` inutile : la ligne d'initialisation est écrite dans `foo.log`, comme les messages. (#11)
 - `clear_logs()` n'écrase plus une archive existante : un suffixe `_1`, `_2`, etc. est ajouté si le nom est déjà pris. Le nom est une date valide quel que soit le numéro de la première entrée, et un log vide ne crée plus d'archive. (#5)
+- Un message plus long que `content_size_limit` se termine par « … », compris dans la limite, au lieu d'être coupé sans aucun signe. (#10)

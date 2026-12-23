@@ -61,8 +61,8 @@ class TestSautsDeLigne(unittest.TestCase):
 
     def test_size_limit_applies_before_escaping(self):
         """La limite compte les caractères d'origine et ne coupe jamais une séquence échappée."""
-        self.logger.log('INFO', 'a\nbc', content_size_limit=2)
-        self.assert_single_entry(r'INFO : a\n')
+        self.logger.log('INFO', 'a\nbcd', content_size_limit=3)
+        self.assert_single_entry(r'INFO : a\n…')
 
     def test_other_characters_unchanged(self):
         """Les accents, tabulations et barres obliques inverses sont conservés."""

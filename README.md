@@ -72,6 +72,8 @@ log_manager.clear_logs('example_logger', archive=True, saving_folder='archive/')
 
 The archive is named after the date of the first entry, for example `2026-12-23_141705.log`. If that name is taken, `_1`, `_2`, etc. is added, so an existing archive is never overwritten. An empty log creates no archive.
 
+The `saving_folder` must already exist. If it does not, the archive is saved next to the log file and a `UserWarning` names both folders.
+
 Accessing Loggers: You can access loggers directly via their names.
 
 ```python

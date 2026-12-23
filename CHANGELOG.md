@@ -23,3 +23,4 @@ Les changements des versions 3.4.6 et antérieures n'ont pas été consignés ic
 - Les exceptions, les nombres, `None` et tout autre objet passé comme message, ou dans une liste de types, sont enregistrés sous leur forme `str()` au lieu de produire une ligne `LOG_ERROR`. (#8)
 - `clear_logs()` n'échoue plus sur les messages accentués quand l'encodage du système n'est pas UTF-8 : les fichiers de log et leurs archives sont toujours lus et écrits en UTF-8. (#4)
 - `clear_logs()` n'écrase plus une archive existante : un suffixe `_1`, `_2`, etc. est ajouté si le nom est déjà pris. Le nom est une date valide quel que soit le numéro de la première entrée, et un log vide ne crée plus d'archive. (#5)
+- `clear_logs()` émet un `UserWarning` indiquant le dossier demandé et celui utilisé quand `saving_folder` n'existe pas, au lieu de ranger l'archive à côté du log sans le signaler. (#7)

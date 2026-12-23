@@ -2,6 +2,7 @@ from datetime import datetime
 from itertools import count
 import os
 import re
+import warnings
 
 # Début d'une entrée : « (numéro) : AAAA-MM-JJ HH:MM:SS », le numéro étant « - » à la création du fichier.
 ENTRY_DATE = re.compile(r'\((?:[0-9]+|-)\) : ([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2})')
@@ -70,6 +71,9 @@ class Logger:
             sauvegardée dans le même dossier que le fichier log d'origine.
             Par défaut, None.
 
+        Avertit :
+        - UserWarning : Si une archive doit être créée et que saving_folder n'est pas un dossier existant.
+
         Retourne :
         - bool : True si le fichier log a été effacé et éventuellement archivé avec succès, False sinon.
 
@@ -80,8 +84,7 @@ class Logger:
                 with open(self.file, 'r+', encoding="UTF8") as log_file:
                     logs = log_file.read()
                     if archive and logs:
-                        folder = saving_folder if saving_folder is not None and os.path.isdir(saving_folder) else os.path.dirname(self.file)
-                        self._write_archive(folder, logs)
+                        self._write_archive(self._archive_folder(saving_folder), logs)
                     log_file.seek(0)
                     log_file.write('')
                     log_file.truncate()
@@ -90,6 +93,20 @@ class Logger:
             print(f"Une erreur s'est produite : {e}")
             return False
     
+    def _archive_folder(self, saving_folder: str | None) -> str:
+        """Renvoie le dossier demandé ou, à défaut, celui du log, en avertissant si le dossier demandé n'existe pas."""
+        if saving_folder is not None and os.path.isdir(saving_folder):
+            return saving_folder
+        log_folder = os.path.dirname(self.file)
+        if saving_folder is not None:
+            warnings.warn(
+                f"Le dossier d'archive '{saving_folder}' n'existe pas : "
+                f"l'archive est placée dans '{os.path.abspath(log_folder)}'.",
+                # Désigne la ligne de l'appelant, que l'appel passe par LogManager ou non.
+                skip_file_prefixes=(os.path.join(os.path.dirname(__file__), ''),),
+            )
+        return log_folder
+
     @staticmethod
     def _archive_name(logs: str) -> str:
         """Renvoie le nom d'archive, sans extension, tiré de la première entrée ou, à défaut, de l'heure actuelle."""

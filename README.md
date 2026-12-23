@@ -11,6 +11,7 @@ DEBUGSYS is a custom implementation of a debugging system designed to provide de
     - [Installation](#installation)
     - [Usage](#usage)
     - [Additional Usage Examples](#additional-usage-examples)
+    - [Logger Names](#logger-names)
     - [Running the Tests](#running-the-tests)
   - [Features](#features)
   - [Contributing](#contributing)
@@ -30,7 +31,15 @@ Python 3.12 or above
 ```
 
 ### Installation
-Follow these steps to set up your development environment:
+Install the latest release from [PyPI](https://pypi.org/project/debug-sys/):
+
+```bash
+pip install debug-sys
+```
+
+The package is imported as `debug_sys`.
+
+To install from source instead:
 
 ```bash
 # Clone the repository
@@ -39,8 +48,8 @@ git clone https://github.com/Flyns157/debug_sys.git
 # Navigate to the project directory
 cd debug_sys
 
-# Install dependencies
-pip install -r debug_sys/requirements.txt
+# Install the package and its dependencies
+pip install .
 ```
 
 ### Usage
@@ -67,6 +76,9 @@ log_manager.print_logs('example_logger', limit=5)
 Clear Logs: You can clear the logs of a specific logger.
 
 ```python
+import os
+
+os.makedirs('archive', exist_ok=True)
 log_manager.clear_logs('example_logger', archive=True, saving_folder='archive/')
 ```
 
@@ -76,11 +88,34 @@ The `saving_folder` must already exist. If it does not, the archive is saved nex
 
 Entry numbers continue from the highest number already in the file when an existing log is reopened. A single `Logger` can be shared between threads. Several `Logger` objects or processes writing to the same file are not coordinated.
 
-Accessing Loggers: You can access loggers directly via their names.
+Accessing Loggers: You can access loggers directly via their names, as an attribute or with square brackets.
 
 ```python
-log_manager.EXAMPLE_LOGGER.log('ERROR', 'An error occurred.')
+log_manager.example_logger.log('ERROR', 'An error occurred.')
+log_manager['example_logger'].log('ERROR', 'Another error occurred.')
 ```
+
+### Logger Names
+Names are case-sensitive. A logger's name depends on how it is added:
+
+| How the logger is added | Name |
+| --- | --- |
+| `add_logger('api', 'logs/server.log')` | `api`: the given name, unchanged |
+| `LogManager(api=Logger('logs/server.log'))` | `api`: the keyword, unchanged |
+| `LogManager(Logger('logs/server.log'))` | `SERVER`: the file name without its folder or `.log`, in uppercase |
+
+```python
+from debug_sys import Logger
+
+named_manager = LogManager(Logger('logs/server.log'), worker=Logger('logs/jobs.log'))
+
+named_manager.SERVER.log('INFO', 'Named after its file.')
+named_manager.worker.log('INFO', 'Named by its keyword.')
+```
+
+If two loggers passed to `LogManager(...)` have the same name, it raises `ValueError`: pass one of them by keyword to rename it. Calling `add_logger()` with an existing name replaces that logger.
+
+A name that is already an attribute of `LogManager`, such as `log`, triggers a `UserWarning`. That logger is only reachable with square brackets: `log_manager['log']`.
 
 ### Running the Tests
 From the project root, run the whole test suite with:

@@ -77,8 +77,14 @@ jobs:
           path: release
       - name: Poser le tag annoté sur le commit de main
         run: |
-          if git rev-parse --quiet --verify "refs/tags/$TAG" > /dev/null; then
-            echo "Le tag $TAG existe déjà."
+          if commit=$(git rev-parse --quiet --verify "refs/tags/$TAG^{commit}"); then
+            # Une fusion rapprochée du même numéro a pu être publiée entre-temps : ses
+            # paquets ne doivent pas être confondus avec ceux de ce commit.
+            if [ "$commit" != "$GITHUB_SHA" ]; then
+              echo "::error::Le tag $TAG désigne déjà un autre commit ($commit)."
+              exit 1
+            fi
+            echo "Le tag $TAG existe déjà sur ce commit."
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

@@ -2,6 +2,7 @@ from datetime import datetime
 from itertools import count
 import os
 import re
+import sys
 import warnings
 
 # Début d'une entrée : « (numéro) : AAAA-MM-JJ HH:MM:SS », le numéro étant « - » à la création du fichier.
@@ -99,11 +100,14 @@ class Logger:
             return saving_folder
         log_folder = os.path.dirname(self.file)
         if saving_folder is not None:
+            # Désigne la ligne de l'appelant, que l'appel passe par LogManager ou non.
+            stacklevel, frame = 1, sys._getframe()
+            while frame and frame.f_globals.get('__package__') == __package__:
+                stacklevel, frame = stacklevel + 1, frame.f_back
             warnings.warn(
                 f"Le dossier d'archive '{saving_folder}' n'existe pas : "
                 f"l'archive est placée dans '{os.path.abspath(log_folder)}'.",
-                # Désigne la ligne de l'appelant, que l'appel passe par LogManager ou non.
-                skip_file_prefixes=(os.path.join(os.path.dirname(__file__), ''),),
+                stacklevel=stacklevel,
             )
         return log_folder
 

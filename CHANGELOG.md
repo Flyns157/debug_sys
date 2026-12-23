@@ -15,3 +15,5 @@ Les changements des versions 3.4.6 et antérieures n'ont pas été consignés ic
 ### Supprimé
 
 ### Corrigé
+
+- `print_logs(0)` n'affiche plus tout le fichier, et un nombre de lignes négatif lève `ValueError` (#19).

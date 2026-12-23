@@ -92,14 +92,21 @@ class Logger:
 
         Args:
             num_lines (int, optional): Le nombre de lignes à afficher. Par défaut, 10.
+                                       Avec 0, rien n'est affiché.
 
         Retourne:
             None
+
+        Lève:
+            ValueError: Si num_lines est négatif.
         """
+        if num_lines < 0:
+            raise ValueError(f"Le nombre de lignes doit être positif ou nul : {num_lines}")
         try:
             with open(self.file, 'r', encoding="UTF8") as file:
-                lines = file.readlines()[-num_lines:]
-                for line in lines:
+                lines = file.readlines()
+                # Un découpage [-num_lines:] renverrait tout le fichier pour 0.
+                for line in lines[max(len(lines) - num_lines, 0):]:
                     print(line.strip())
         except Exception as e:
             print(f"Une erreur s'est produite : {e}")

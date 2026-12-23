@@ -10,6 +10,9 @@ Les changements des versions 3.4.6 et antérieures n'ont pas été consignés ic
 
 ### Ajouté
 
+- `DebugSys.critical()` enregistre un message de niveau `CRITICAL`. (#14)
+- `DebugSys`, `Config`, `Levels` et `Types` sont exportés dans `__all__`. Seuls `log_dir` et `log_file` sont obligatoires dans `Config` : par défaut, tous les niveaux sont enregistrés, au même format que `Logger`. (#14)
+
 ### Modifié
 
 - **Incompatible :** les loggers passés à `LogManager(...)` sans mot-clé sont nommés d'après leur fichier seul, sans dossier ni extension `.log`. `l/a.log` donne `A` au lieu de `L/A`, et `app.2026.log` donne `APP.2026` au lieu de `APP`. (#15)
@@ -33,3 +36,4 @@ Les changements des versions 3.4.6 et antérieures n'ont pas été consignés ic
 - Un message plus long que `content_size_limit` se termine par « … », compris dans la limite, au lieu d'être coupé sans aucun signe. (#10)
 - `Logger('logs/app.log')` crée les dossiers parents manquants au lieu de lever `FileNotFoundError`. (#12)
 - La numérotation des entrées reprend après le plus grand numéro déjà présent à l'ouverture d'un fichier existant, au lieu de repartir à 1. Les numéros restent uniques et dans l'ordre quand plusieurs threads partagent un `Logger`, et `clear_logs()` n'efface plus un message écrit par un autre thread pendant l'archivage. (#13)
+- `DebugSys(config)` ne lève plus `TypeError` et applique sa configuration : fichier `log_dir/log_file`, niveau minimal `log_level`, modèle `log_format` et format de date `log_date_format`. L'attribut `log_manager`, qui n'avait jamais pu être créé, est remplacé par `logger`. (#14)

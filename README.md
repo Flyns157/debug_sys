@@ -11,6 +11,7 @@ DEBUGSYS is a custom implementation of a debugging system designed to provide de
     - [Installation](#installation)
     - [Usage](#usage)
     - [Additional Usage Examples](#additional-usage-examples)
+    - [Using DebugSys](#using-debugsys)
     - [Running the Tests](#running-the-tests)
   - [Features](#features)
   - [Contributing](#contributing)
@@ -81,6 +82,40 @@ Accessing Loggers: You can access loggers directly via their names.
 ```python
 log_manager.EXAMPLE_LOGGER.log('ERROR', 'An error occurred.')
 ```
+
+### Using DebugSys
+`DebugSys` writes to a single file, with a minimum level and a custom format:
+
+```python
+from debug_sys import Config, DebugSys, Levels
+
+debug = DebugSys(Config(
+    log_dir='logs',
+    log_file='app.log',
+    log_level=Levels.WARNING,
+    log_format='{date} [{type}] #{number} {message}',
+    log_date_format='%d/%m/%Y %H:%M',
+))
+
+debug.info('Ignored: below WARNING.')
+debug.critical('Database unreachable.')  # 23/12/2026 17:30 [CRITICAL] #1 Database unreachable.
+debug.logger.print_logs()
+```
+
+Only `log_dir` and `log_file` are required. By default, every level is written, in the same format as `Logger`.
+
+`log_date_format` uses the `strftime` syntax. `log_format` is a `str.format` template with these fields:
+
+| Field | Content |
+| --- | --- |
+| `{number}` | Entry number (integer, so `{number:05d}` works) |
+| `{date}` | Date and time, formatted with `log_date_format` |
+| `{type}` | Message type, such as `INFO` |
+| `{message}` | Message text, limited to 150 characters |
+
+An unknown field raises `ValueError` when `DebugSys` is created. `log_level` can be changed later through `debug.config.log_level`; the other settings are read once, at creation.
+
+When an existing file is reopened, numbering continues if `{number}` is written in decimal, optionally padded with zeros or spaces. With a custom format, archives made by `debug.logger.clear_logs()` are named after the current time instead of the first entry.
 
 ### Running the Tests
 From the project root, run the whole test suite with:

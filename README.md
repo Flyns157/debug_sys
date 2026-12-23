@@ -70,6 +70,8 @@ Clear Logs: You can clear the logs of a specific logger.
 log_manager.clear_logs('example_logger', archive=True, saving_folder='archive/')
 ```
 
+The archive is named after the date of the first entry, for example `2026-12-23_141705.log`. If that name is taken, `_1`, `_2`, etc. is added, so an existing archive is never overwritten. An empty log creates no archive.
+
 Accessing Loggers: You can access loggers directly via their names.
 
 ```python

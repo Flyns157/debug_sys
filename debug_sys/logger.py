@@ -1,5 +1,10 @@
 from datetime import datetime
+from itertools import count
 import os
+import re
+
+# Début d'une entrée : « (numéro) : AAAA-MM-JJ HH:MM:SS », le numéro étant « - » à la création du fichier.
+ENTRY_DATE = re.compile(r'\((?:[0-9]+|-)\) : ([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2})')
 
 class Logger:
     """
@@ -10,7 +15,8 @@ class Logger:
         Initialise un objet Logger.
 
         Args:
-            file (str, optional): Le nom du fichier journal. Par défaut, 'gaza.log'.
+            file (str, optional): Le nom du fichier journal, créé s'il n'existe pas.
+                                  L'extension '.log' est ajoutée si elle manque. Par défaut, 'gaza.log'.
 
         Retourne:
             None
@@ -18,10 +24,11 @@ class Logger:
         self.file = file if file.endswith('.log') else file + '.log'
         self.num_log = 0
         # create the file log
-        if not os.path.exists(file):
-            with open(file, 'w', encoding="UTF8") as file:file.write(f'(-) : {datetime.now()} : INITIALIZE LOGGER AND CREATE FILE LOG\n')
+        if not os.path.exists(self.file):
+            with open(self.file, 'w', encoding="UTF8") as log_file:
+                log_file.write(f'(-) : {datetime.now()} : INITIALIZE LOGGER AND CREATE FILE LOG\n')
 
-    def log(self, msg_type: str | list[str], msg_content: str, content_size_limit: int = 150) -> None:
+    def log(self, msg_type: object | list[object], msg_content: object, content_size_limit: int = 150) -> None:
         """
         Enregistre un message dans un fichier journal spécifié.
 
@@ -30,27 +37,42 @@ class Logger:
         le contenu du message. Si le contenu du message dépasse la limite de taille
         spécifiée, seuls les premiers caractères jusqu'à la limite sont enregistrés.
 
+        Une entrée occupe toujours une seule ligne : les sauts de ligne du type et du
+        contenu sont échappés (un retour à la ligne devient les deux caractères \\n).
+
         Args:
-            msg_type (str | list[str]): Le ou les types du message à enregistrer.
-            msg_content (str): Le contenu du message à enregistrer.
+            msg_type (object | list[object]): Le ou les types du message à enregistrer, convertis avec str().
+            msg_content (object): Le contenu du message à enregistrer (texte, exception, nombre, None...),
+                                  converti avec str().
             content_size_limit (int, optional): La limite de taille du contenu du message.
                                                 Par défaut, elle est fixée à 150 caractères.
+                                                Elle s'applique avant l'échappement des sauts de ligne.
 
         Retourne:
             None
         """
         self.num_log += 1
         try:
-            if isinstance(msg_type, (list, tuple)): msg_type = ' | '.join(msg_type)
+            if isinstance(msg_type, (list, tuple)): msg_type = ' | '.join(map(str, msg_type))
             with open(self.file, 'a', encoding="UTF8") as file:
-                file.write(f'({self.num_log}) : {datetime.now()} : {msg_type} : {msg_content[:content_size_limit]}\n')
+                entry = self._escape_line_breaks(f'{msg_type} : {str(msg_content)[:content_size_limit]}')
+                file.write(f'({self.num_log}) : {datetime.now()} : {entry}\n')
         except Exception as e:
             with open(self.file, 'a', encoding="UTF8") as file:
-                file.write(f'({self.num_log}) : {datetime.now()} : LOG_ERROR : {e}\n')
+                file.write(f'({self.num_log}) : {datetime.now()} : LOG_ERROR : {self._escape_line_breaks(str(e))}\n')
+
+    @staticmethod
+    def _escape_line_breaks(text: str) -> str:
+        """Remplace chaque saut de ligne reconnu par str.splitlines() par sa forme échappée visible."""
+        return ''.join(repr(char)[1:-1] if char.splitlines() == [''] else char for char in text)
 
     def clear_logs(self, archive: bool = True, saving_folder: str = None) -> bool:
         """
         Efface le contenu d'un fichier log et l'archive éventuellement dans un dossier spécifié.
+
+        L'archive porte la date de la première entrée (AAAA-MM-JJ_HHMMSS.log), suivie de _1, _2, etc. si
+        ce nom est déjà pris : une archive existante n'est jamais écrasée. Un log vide n'est pas archivé.
+        Si l'archivage échoue, le fichier log est conservé tel quel.
 
         Paramètres :
         - archive (bool, facultatif) : Si True, le fichier log sera archivé avant d'être effacé.
@@ -69,11 +91,9 @@ class Logger:
             if os.path.isfile(self.file):
                 with open(self.file, 'r+', encoding="UTF8") as log_file:
                     logs = log_file.read()
-                    if archive:
-                        archive_filename = f"{logs[6:16]}_{logs[17:25].replace(':', '')}.log"
-                        archive_path = os.path.join(saving_folder if saving_folder is not None and os.path.isdir(saving_folder) else os.path.dirname(self.file), archive_filename)
-                        with open(archive_path, 'w', encoding="UTF8") as archived_logs:
-                            archived_logs.write(logs)
+                    if archive and logs:
+                        folder = saving_folder if saving_folder is not None and os.path.isdir(saving_folder) else os.path.dirname(self.file)
+                        self._write_archive(folder, logs)
                     log_file.seek(0)
                     log_file.write('')
                     log_file.truncate()
@@ -82,6 +102,37 @@ class Logger:
             print(f"Une erreur s'est produite : {e}")
             return False
     
+    @staticmethod
+    def _archive_name(logs: str) -> str:
+        """Renvoie le nom d'archive, sans extension, tiré de la première entrée ou, à défaut, de l'heure actuelle."""
+        date = datetime.now()
+        entry = ENTRY_DATE.match(logs)
+        if entry:
+            try:
+                date = datetime.fromisoformat(entry[1])
+            except ValueError:
+                pass  # Date impossible, par exemple un 31 février : garder l'heure actuelle.
+        return date.strftime('%Y-%m-%d_%H%M%S')
+
+    @classmethod
+    def _write_archive(cls, folder: str, logs: str) -> None:
+        """Écrit les logs dans une nouvelle archive du dossier, sans jamais remplacer un fichier existant."""
+        name = cls._archive_name(logs)
+        for number in count():
+            path = os.path.join(folder, f"{name}_{number}.log" if number else f"{name}.log")
+            try:
+                # Le mode 'x' échoue si le fichier existe, même s'il vient d'être créé par un autre processus.
+                archived_logs = open(path, 'x', encoding="UTF8")
+            except FileExistsError:
+                continue
+            try:
+                with archived_logs:
+                    archived_logs.write(logs)
+            except BaseException:
+                os.remove(path)  # Ne pas laisser une archive incomplète.
+                raise
+            return
+
     def print_logs(self, num_lines: int = 10) -> None:
         """
         Affiche les dernières entrées du fichier journal.

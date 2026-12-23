@@ -46,9 +46,12 @@ class LogManager:
             )
 
     def __getattr__(self, name: str) -> Logger:
-        # Access the logger by its name
-        if name in self.loggers:
-            return self.loggers[name]
+        """Donne accès à un logger par son nom, comme un attribut."""
+        # copy et pickle lisent des attributs avant que loggers existe : passer par
+        # self.loggers rappellerait __getattr__ sans fin.
+        loggers = vars(self).get("loggers", {})
+        if name in loggers:
+            return loggers[name]
         raise AttributeError(f"'LogManager' object has no attribute '{name}'")
 
     def __getitem__(self, name: str) -> Logger:
@@ -87,6 +90,7 @@ class LogManager:
                                   converti avec str().
             content_size_limit (int, optional): La limite de taille du contenu du message.
                                                 Par défaut, elle est fixée à 150 caractères.
+                                                Un message plus long est coupé et se termine par « … ».
 
         Retourne:
             None
@@ -127,9 +131,13 @@ class LogManager:
         Args:
             name (str): Le nom du logger dont les messages seront affichés.
             limit (int, optional): Le nombre de messages à afficher. Par défaut, 10.
+                                   Avec 0, rien n'est affiché.
 
         Retourne:
             None
+
+        Lève:
+            ValueError: Si le logger n'existe pas ou si limit est négatif.
         """
         if name in self.loggers:
             self.loggers[name].print_logs(limit)

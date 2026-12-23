@@ -48,7 +48,7 @@ class TestNonTextMessages(unittest.TestCase):
     def test_size_limit_applies_to_converted_text(self):
         """La limite de taille s'applique au texte obtenu après conversion."""
         self.logger.log('ERROR', ValueError('abcdef'), content_size_limit=3)
-        self.assert_last_entry('ERROR : abc')
+        self.assert_last_entry('ERROR : ab…')
 
     def test_through_log_manager(self):
         """LogManager transmet les objets non textuels au logger."""

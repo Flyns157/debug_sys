@@ -1,12 +1,33 @@
+import os
+
 from .logger import Logger
 
 class LogManager:
     def __init__(self, *args, **kwargs) -> None:
+        """
+        Initialise un gestionnaire avec des loggers existants.
+
+        Args:
+            *args (Logger): Loggers nommés d'après leur fichier, sans dossier ni extension '.log',
+                            en majuscules : './l/a.log' donne 'A'.
+            **kwargs (Logger): Loggers nommés par leur mot-clé, tel quel.
+
+        Lève:
+            TypeError: Si un argument n'est pas un Logger.
+            ValueError: Si deux loggers ont le même nom.
+        """
         for logger in args + tuple(kwargs.values()):
             if not isinstance(logger, Logger):
                 raise TypeError(f"All arguments must be of type 'Logger', not '{type(logger).__name__}'")
-        # Store loggers in a dictionary by uppercased names
-        self.loggers = {**kwargs, **{logger.file.split('.', 1)[0].upper(): logger for logger in args}}
+        self.loggers = dict(kwargs)
+        for logger in args:
+            name = os.path.basename(logger.file).removesuffix('.log').upper()
+            if name in self.loggers:
+                raise ValueError(
+                    f"Deux loggers portent le nom '{name}' : '{self.loggers[name].file}' et '{logger.file}'. "
+                    "Passez l'un d'eux par mot-clé pour lui donner un autre nom."
+                )
+            self.loggers[name] = logger
 
     def __getattr__(self, name: str) -> Logger:
         # Access the logger by its name

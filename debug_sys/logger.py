@@ -15,7 +15,8 @@ class Logger:
         Initialise un objet Logger.
 
         Args:
-            file (str, optional): Le nom du fichier journal, créé s'il n'existe pas.
+            file (str, optional): Le nom du fichier journal, créé s'il n'existe pas,
+                                  avec ses dossiers parents.
                                   L'extension '.log' est ajoutée si elle manque. Par défaut, 'gaza.log'.
 
         Retourne:
@@ -25,6 +26,9 @@ class Logger:
         self.num_log = 0
         # create the file log
         if not os.path.exists(self.file):
+            folder = os.path.dirname(self.file)
+            if folder:  # Vide pour un nom de fichier sans dossier.
+                os.makedirs(folder, exist_ok=True)
             with open(self.file, 'w', encoding="UTF8") as log_file:
                 log_file.write(f'(-) : {datetime.now()} : INITIALIZE LOGGER AND CREATE FILE LOG\n')
 

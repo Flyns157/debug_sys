@@ -22,7 +22,7 @@ class TestDossierParent(unittest.TestCase):
         with open(chemin, encoding="utf-8") as fichier:
             lignes = fichier.read().splitlines()
         self.assertEqual(len(lignes), 2)
-        self.assertIn("INITIALIZE LOGGER", lignes[0])
+        self.assertIn("INITIALISATION DU LOGGER", lignes[0])
         self.assertIn("bonjour", lignes[1])
 
     def test_cree_un_dossier_manquant(self):

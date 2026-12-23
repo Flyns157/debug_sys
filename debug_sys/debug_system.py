@@ -38,17 +38,17 @@ class Config:
         """
         Regroupe les réglages, sans créer de fichier.
 
-        Args:
+        Paramètres :
             log_dir (str): Le dossier du fichier journal, créé s'il n'existe pas.
             log_file (str): Le nom du fichier journal. L'extension '.log' est ajoutée si elle manque.
-            log_level (int, optional): Le niveau minimal enregistré. Par défaut, tous le sont.
-            log_format (str, optional): Le modèle str.format d'une entrée. Ses champs sont :
-                                        {number}, le numéro de l'entrée (int) ;
-                                        {date}, la date mise en forme par log_date_format ;
-                                        {type}, le type du message ;
-                                        {message}, le contenu du message.
-                                        Par défaut, le format de Logger.
-            log_date_format (str, optional): Le format de la date, en syntaxe strftime.
+            log_level (int, facultatif): Le niveau minimal enregistré. Par défaut, tous le sont.
+            log_format (str, facultatif): Le modèle str.format d'une entrée. Ses champs sont :
+                                          {number}, le numéro de l'entrée (int) ;
+                                          {date}, la date mise en forme par log_date_format ;
+                                          {type}, le type du message ;
+                                          {message}, le contenu du message.
+                                          Par défaut, le format de Logger.
+            log_date_format (str, facultatif): Le format de la date, en syntaxe strftime.
         """
         self.log_dir = log_dir
         self.log_file = log_file
@@ -64,7 +64,7 @@ class FormattedLogger(Logger):
         """
         Ouvre ou crée le fichier journal (voir Logger et Config pour les arguments).
 
-        Lève:
+        Lève :
             ValueError: Si un format est invalide. Aucun fichier n'est alors créé.
         """
         self._log_format = log_format
@@ -125,7 +125,7 @@ class DebugSys:
         """
         Ouvre ou crée le fichier log_dir/log_file.
 
-        Lève:
+        Lève :
             ValueError: Si log_format ou log_date_format est invalide.
         """
         self.config = config
@@ -137,10 +137,10 @@ class DebugSys:
         """
         Enregistre un message, sauf si son niveau est inférieur à config.log_level.
 
-        Args:
+        Paramètres :
             message (object): Le contenu du message, converti avec str() et coupé à 150 caractères.
-            level (int, optional): Le niveau, qui sert seulement au filtrage. Par défaut, Levels.INFO.
-            type (object | list[object], optional): Le ou les types écrits dans l'entrée. Par défaut, Types.INFO.
+            level (int, facultatif): Le niveau, qui sert seulement au filtrage. Par défaut, Levels.INFO.
+            type (object | list[object], facultatif): Le ou les types écrits dans l'entrée. Par défaut, Types.INFO.
         """
         if level >= self.config.log_level:
             self.logger.log(type, message)

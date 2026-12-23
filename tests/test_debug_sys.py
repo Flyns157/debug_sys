@@ -116,7 +116,7 @@ class TestDebugSys(unittest.TestCase):
         manager = LogManager(app=Logger(os.path.join(self.dossier, "app.log")))
         manager.log("app", ["A", "B"], "x\ny")
         initialisation, entree = self._lignes()
-        self.assertTrue(re.fullmatch(rf"\(-\) : {DATE} : INITIALIZE LOGGER AND CREATE FILE LOG", initialisation))
+        self.assertTrue(re.fullmatch(rf"\(-\) : {DATE} : INITIALISATION DU LOGGER ET CRÉATION DU FICHIER LOG", initialisation))
         self.assertTrue(re.fullmatch(rf"\(1\) : {DATE} : A \| B : x\\ny", entree))
 
     def test_noms_exportes(self):

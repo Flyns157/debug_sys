@@ -12,6 +12,7 @@ Les changements des versions 3.4.6 et antérieures n'ont pas été consignés ic
 
 - `DebugSys.critical()` enregistre un message de niveau `CRITICAL`. (#14)
 - `DebugSys`, `Config`, `Levels` et `Types` sont exportés dans `__all__`. Seuls `log_dir` et `log_file` sont obligatoires dans `Config` : par défaut, tous les niveaux sont enregistrés, au même format que `Logger`. (#14)
+- Le paquet s'installe et fonctionne aussi sous Python 3.10 et 3.11, au lieu d'exiger Python 3.12. (#20)
 
 ### Modifié
 

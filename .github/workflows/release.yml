@@ -1,0 +1,96 @@
+# Publie sur GitHub la version courante quand elle arrive sur main.
+#
+# Une version déjà taguée n'est jamais republiée : une fusion qui ne change pas
+# le numéro de version ne crée ni tag ni release.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Deux fusions rapprochées sont traitées l'une après l'autre.
+concurrency:
+  group: release
+
+jobs:
+  version:
+    name: Version à publier
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      publier: ${{ steps.version.outputs.publier }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Tout l'historique, pour connaître les tags existants.
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Lire la version et ses notes
+        id: version
+        run: |
+          python .github/scripts/publication.py notes.md > sorties.txt
+          tee -a "$GITHUB_OUTPUT" < sorties.txt
+      - name: Construire le wheel et l'archive source
+        if: steps.version.outputs.publier == 'true'
+        run: |
+          python -m pip install build
+          python -m build --outdir dist
+      - uses: actions/upload-artifact@v7
+        if: steps.version.outputs.publier == 'true'
+        with:
+          name: release
+          path: |
+            notes.md
+            dist/
+          if-no-files-found: error
+          # Permet de relancer tout le workflow.
+          overwrite: true
+
+  tests:
+    name: Tests
+    needs: version
+    if: needs.version.outputs.publier == 'true'
+    uses: ./.github/workflows/tests.yml
+
+  publier:
+    name: Tag et release GitHub
+    # Ignoré si les tests échouent ou si la version est déjà publiée.
+    needs: [version, tests]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+      - name: Poser le tag annoté sur le commit de main
+        run: |
+          if git rev-parse --quiet --verify "refs/tags/$TAG" > /dev/null; then
+            echo "Le tag $TAG existe déjà."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag --annotate "$TAG" --message "Version ${TAG#v}"
+            git push origin "refs/tags/$TAG"
+          fi
+      - name: Créer la release avec les paquets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "La release $TAG existe déjà."
+          else
+            gh release create "$TAG" release/dist/* \
+              --verify-tag --title "$TAG" --notes-file release/notes.md
+          fi

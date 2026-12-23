@@ -12,8 +12,11 @@ Les changements des versions 3.4.6 et antérieures n'ont pas été consignés ic
 
 ### Modifié
 
+- **Changement incompatible :** `LogManager.clear_logs()` lève une `ValueError` pour un logger inconnu, comme `log()` et `print_logs()`, au lieu d'afficher un message et de renvoyer `False` (#18).
+
 ### Supprimé
 
 ### Corrigé
 
-- Les exceptions, les nombres, `None` et tout autre objet passé comme message, ou dans une liste de types, sont enregistrés sous leur forme `str()` au lieu de produire une ligne `LOG_ERROR` (#8).
+- Les exceptions, les nombres, `None` et tout autre objet passé comme message, ou dans une liste de types, sont enregistrés sous leur forme `str()` au lieu de produire une ligne `LOG_ERROR`. (#8)
+- `clear_logs()` n'échoue plus sur les messages accentués quand l'encodage du système n'est pas UTF-8 : les fichiers de log et leurs archives sont toujours lus et écrits en UTF-8. (#4)

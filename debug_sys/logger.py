@@ -19,7 +19,7 @@ class Logger:
         self.num_log = 0
         # create the file log
         if not os.path.exists(file):
-            with open(file, 'w') as file:file.write(f'(-) : {datetime.now()} : INITIALIZE LOGGER AND CREATE FILE LOG\n')
+            with open(file, 'w', encoding="UTF8") as file:file.write(f'(-) : {datetime.now()} : INITIALIZE LOGGER AND CREATE FILE LOG\n')
 
     def log(self, msg_type: object | list[object], msg_content: object, content_size_limit: int = 150) -> None:
         """
@@ -68,12 +68,12 @@ class Logger:
 
         try:
             if os.path.isfile(self.file):
-                with open(self.file, 'r+') as log_file:
+                with open(self.file, 'r+', encoding="UTF8") as log_file:
                     logs = log_file.read()
                     if archive:
                         archive_filename = f"{logs[6:16]}_{logs[17:25].replace(':', '')}.log"
                         archive_path = os.path.join(saving_folder if saving_folder is not None and os.path.isdir(saving_folder) else os.path.dirname(self.file), archive_filename)
-                        with open(archive_path, 'w') as archived_logs:
+                        with open(archive_path, 'w', encoding="UTF8") as archived_logs:
                             archived_logs.write(logs)
                     log_file.seek(0)
                     log_file.write('')

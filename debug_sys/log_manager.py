@@ -69,12 +69,14 @@ class LogManager:
 
         Retourne:
             bool: True si le fichier log a été effacé et éventuellement archivé avec succès, False sinon.
+
+        Lève:
+            ValueError: Si aucun logger ne porte ce nom.
         """
         if name in self.loggers:
             return self.loggers[name].clear_logs(archive, saving_folder)
         else:
-            print(f"Le logger '{name}' n'existe pas.")
-            return False
+            raise ValueError(f"Le logger '{name}' n'existe pas.")
 
     def print_logs(self, name: str, limit: int = 10) -> None:
         """

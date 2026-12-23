@@ -6,6 +6,9 @@ import re
 # Début d'une entrée : « (numéro) : AAAA-MM-JJ HH:MM:SS », le numéro étant « - » à la création du fichier.
 ENTRY_DATE = re.compile(r'\((?:[0-9]+|-)\) : ([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2})')
 
+# Termine un message coupé. Un seul caractère : il tient dans toute limite d'au moins 1.
+TRUNCATION_MARK = '…'
+
 class Logger:
     """
     Classe pour enregistrer des messages dans un fichier journal.
@@ -39,7 +42,7 @@ class Logger:
         Cette fonction ajoute une nouvelle entrée dans le fichier journal spécifié,
         avec un numéro d'entrée, la date et l'heure actuelles, le type de message et
         le contenu du message. Si le contenu du message dépasse la limite de taille
-        spécifiée, seuls les premiers caractères jusqu'à la limite sont enregistrés.
+        spécifiée, il est coupé et se termine par « … », compris dans la limite.
 
         Une entrée occupe toujours une seule ligne : les sauts de ligne du type et du
         contenu sont échappés (un retour à la ligne devient les deux caractères \\n).
@@ -59,11 +62,22 @@ class Logger:
         try:
             if isinstance(msg_type, (list, tuple)): msg_type = ' | '.join(map(str, msg_type))
             with open(self.file, 'a', encoding="UTF8") as file:
-                entry = self._escape_line_breaks(f'{msg_type} : {str(msg_content)[:content_size_limit]}')
+                entry = self._escape_line_breaks(f'{msg_type} : {self._truncate(str(msg_content), content_size_limit)}')
                 file.write(f'({self.num_log}) : {datetime.now()} : {entry}\n')
         except Exception as e:
             with open(self.file, 'a', encoding="UTF8") as file:
                 file.write(f'({self.num_log}) : {datetime.now()} : LOG_ERROR : {self._escape_line_breaks(str(e))}\n')
+
+    @staticmethod
+    def _truncate(text: str, limit: int | None) -> str:
+        """
+        Coupe un texte plus long que la limite et le termine par TRUNCATION_MARK, compris dans la limite.
+
+        Une limite nulle ou négative donne un texte vide, et None ne coupe rien.
+        """
+        if limit is None or len(text) <= limit:
+            return text
+        return text[:limit - len(TRUNCATION_MARK)] + TRUNCATION_MARK if limit > 0 else ''
 
     @staticmethod
     def _escape_line_breaks(text: str) -> str:

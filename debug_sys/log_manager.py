@@ -66,6 +66,7 @@ class LogManager:
                                   converti avec str().
             content_size_limit (int, optional): La limite de taille du contenu du message.
                                                 Par défaut, elle est fixée à 150 caractères.
+                                                Un message plus long est coupé et se termine par « … ».
 
         Retourne:
             None

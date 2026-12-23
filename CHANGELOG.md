@@ -19,6 +19,7 @@ Les changements des versions 3.4.6 et antérieures n'ont pas été consignés ic
 
 ### Corrigé
 
+- `LogManager(...)` et `add_logger()` émettent un avertissement quand le nom d'un logger est déjà celui d'un attribut de `LogManager`, comme `log` : le logger n'est alors accessible que par `manager['log']`. (#16)
 - `copy.copy()`, `copy.deepcopy()` et `pickle` fonctionnent sur un `LogManager` au lieu de lever `RecursionError`. (#17)
 - `print_logs(0)` n'affiche plus tout le fichier, et un nombre de lignes négatif lève `ValueError` (#19).
 - `LogManager(...)` lève une `ValueError` quand deux loggers ont le même nom, au lieu de remplacer le premier par le second. (#15)

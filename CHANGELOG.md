@@ -15,3 +15,5 @@ Les changements des versions 3.4.6 et antérieures n'ont pas été consignés ic
 ### Supprimé
 
 ### Corrigé
+
+- `copy.copy()`, `copy.deepcopy()` et `pickle` fonctionnent sur un `LogManager` au lieu de lever `RecursionError` (#17).

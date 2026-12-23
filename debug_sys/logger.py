@@ -30,12 +30,16 @@ class Logger:
         le contenu du message. Si le contenu du message dépasse la limite de taille
         spécifiée, seuls les premiers caractères jusqu'à la limite sont enregistrés.
 
+        Une entrée occupe toujours une seule ligne : les sauts de ligne du type et du
+        contenu sont échappés (un retour à la ligne devient les deux caractères \\n).
+
         Args:
             msg_type (object | list[object]): Le ou les types du message à enregistrer, convertis avec str().
             msg_content (object): Le contenu du message à enregistrer (texte, exception, nombre, None...),
                                   converti avec str().
             content_size_limit (int, optional): La limite de taille du contenu du message.
                                                 Par défaut, elle est fixée à 150 caractères.
+                                                Elle s'applique avant l'échappement des sauts de ligne.
 
         Retourne:
             None
@@ -44,10 +48,16 @@ class Logger:
         try:
             if isinstance(msg_type, (list, tuple)): msg_type = ' | '.join(map(str, msg_type))
             with open(self.file, 'a', encoding="UTF8") as file:
-                file.write(f'({self.num_log}) : {datetime.now()} : {msg_type} : {str(msg_content)[:content_size_limit]}\n')
+                entry = self._escape_line_breaks(f'{msg_type} : {str(msg_content)[:content_size_limit]}')
+                file.write(f'({self.num_log}) : {datetime.now()} : {entry}\n')
         except Exception as e:
             with open(self.file, 'a', encoding="UTF8") as file:
-                file.write(f'({self.num_log}) : {datetime.now()} : LOG_ERROR : {e}\n')
+                file.write(f'({self.num_log}) : {datetime.now()} : LOG_ERROR : {self._escape_line_breaks(str(e))}\n')
+
+    @staticmethod
+    def _escape_line_breaks(text: str) -> str:
+        """Remplace chaque saut de ligne reconnu par str.splitlines() par sa forme échappée visible."""
+        return ''.join(repr(char)[1:-1] if char.splitlines() == [''] else char for char in text)
 
     def clear_logs(self, archive: bool = True, saving_folder: str = None) -> bool:
         """

@@ -22,3 +22,4 @@ Les changements des versions 3.4.6 et antérieures n'ont pas été consignés ic
 - `LogManager(...)` lève une `ValueError` quand deux loggers ont le même nom, au lieu de remplacer le premier par le second. (#15)
 - Les exceptions, les nombres, `None` et tout autre objet passé comme message, ou dans une liste de types, sont enregistrés sous leur forme `str()` au lieu de produire une ligne `LOG_ERROR`. (#8)
 - `clear_logs()` n'échoue plus sur les messages accentués quand l'encodage du système n'est pas UTF-8 : les fichiers de log et leurs archives sont toujours lus et écrits en UTF-8. (#4)
+- Un message ou un type contenant un saut de ligne ne peut plus imiter une fausse entrée : les sauts de ligne sont échappés de façon visible (`\n`, `\r`…) et chaque entrée occupe une seule ligne. (#9)

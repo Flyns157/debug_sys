@@ -45,7 +45,7 @@ class Logger:
             if folder:  # Vide pour un nom de fichier sans dossier.
                 os.makedirs(folder, exist_ok=True)
             with open(self.file, 'w', encoding="UTF8") as log_file:
-                log_file.write(f'(-) : {datetime.now()} : INITIALIZE LOGGER AND CREATE FILE LOG\n')
+                log_file.write(self._first_line())
 
     def __getstate__(self) -> dict:
         """Exclut le verrou, que copy et pickle ne savent pas copier."""
@@ -63,9 +63,22 @@ class Logger:
         try:
             # Des octets invalides ne doivent pas masquer les numéros des autres lignes.
             with open(self.file, 'r', encoding="UTF8", errors='replace') as file:
-                return max((int(entry[1]) for entry in map(ENTRY_NUMBER.match, file) if entry), default=0)
+                return max(map(self._number_of, file), default=0)
         except OSError:
             return 0
+
+    def _first_line(self) -> str:
+        """Renvoie le texte écrit à la création du fichier."""
+        return f'(-) : {datetime.now()} : INITIALIZE LOGGER AND CREATE FILE LOG\n'
+
+    def _number_of(self, line: str) -> int:
+        """Renvoie le numéro de l'entrée contenue dans une ligne, ou 0 si elle n'en a pas."""
+        entry = ENTRY_NUMBER.match(line)
+        return int(entry[1]) if entry else 0
+
+    def _format_entry(self, msg_type: str, message: str) -> str:
+        """Renvoie la ligne à écrire, sans saut de ligne final, avec le numéro courant et l'heure actuelle."""
+        return f'({self.num_log}) : {datetime.now()} : {msg_type} : {message}'
 
     def log(self, msg_type: object | list[object], msg_content: object, content_size_limit: int = 150) -> None:
         """
@@ -93,25 +106,26 @@ class Logger:
         # Les conversions en texte appellent du code de l'appelant : les faire avant de prendre le verrou.
         try:
             if isinstance(msg_type, (list, tuple)): msg_type = ' | '.join(map(str, msg_type))
-            entry = self._escape_line_breaks(f'{msg_type} : {self._truncate(str(msg_content), content_size_limit)}')
+            entry = (self._escape_line_breaks(str(msg_type)),
+                     self._escape_line_breaks(self._truncate(str(msg_content), content_size_limit)))
         except Exception as e:
             entry = self._error_entry(e)
         with self._lock:
             self.num_log += 1
             try:
-                self._write_entry(entry)
+                self._write_entry(*entry)
             except Exception as e:
-                self._write_entry(self._error_entry(e))
+                self._write_entry(*self._error_entry(e))
 
-    def _write_entry(self, entry: str) -> None:
-        """Ajoute une entrée au fichier avec le numéro courant et l'heure actuelle. Le verrou doit être pris."""
+    def _write_entry(self, msg_type: str, message: str) -> None:
+        """Ajoute une entrée au fichier, mise en forme par _format_entry. Le verrou doit être pris."""
         with open(self.file, 'a', encoding="UTF8") as file:
-            file.write(f'({self.num_log}) : {datetime.now()} : {entry}\n')
+            file.write(f'{self._format_entry(msg_type, message)}\n')
 
     @classmethod
-    def _error_entry(cls, error: Exception) -> str:
-        """Renvoie le texte de l'entrée qui remplace un message impossible à enregistrer."""
-        return f'LOG_ERROR : {cls._escape_line_breaks(str(error))}'
+    def _error_entry(cls, error: Exception) -> tuple[str, str]:
+        """Renvoie le type et le contenu de l'entrée qui remplace un message impossible à enregistrer."""
+        return 'LOG_ERROR', cls._escape_line_breaks(str(error))
 
     @staticmethod
     def _truncate(text: str, limit: int | None) -> str:

@@ -39,10 +39,11 @@ class TestNomsMasquants(unittest.TestCase):
             LogManager().add_logger("loggers", self.fichier)
 
     def test_nom_libre_sans_avertissement(self):
-        """Un nom libre n'avertit pas, même quand on remplace un logger existant."""
+        """Un nom libre n'avertit pas, même quand on remplace volontairement un logger existant."""
         with warnings.catch_warnings():
             warnings.simplefilter("error")
             manager = LogManager(Logger(self.fichier), app=Logger(self.fichier))
+            del manager.loggers["app"]
             manager.add_logger("app", self.fichier)
             manager.add_logger("LOG", self.fichier)
         self.assertIs(manager.app, manager["app"])

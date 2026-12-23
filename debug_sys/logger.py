@@ -10,7 +10,8 @@ class Logger:
         Initialise un objet Logger.
 
         Args:
-            file (str, optional): Le nom du fichier journal. Par défaut, 'gaza.log'.
+            file (str, optional): Le nom du fichier journal, créé s'il n'existe pas.
+                                  L'extension '.log' est ajoutée si elle manque. Par défaut, 'gaza.log'.
 
         Retourne:
             None
@@ -18,8 +19,9 @@ class Logger:
         self.file = file if file.endswith('.log') else file + '.log'
         self.num_log = 0
         # create the file log
-        if not os.path.exists(file):
-            with open(file, 'w', encoding="UTF8") as file:file.write(f'(-) : {datetime.now()} : INITIALIZE LOGGER AND CREATE FILE LOG\n')
+        if not os.path.exists(self.file):
+            with open(self.file, 'w', encoding="UTF8") as log_file:
+                log_file.write(f'(-) : {datetime.now()} : INITIALIZE LOGGER AND CREATE FILE LOG\n')
 
     def log(self, msg_type: object | list[object], msg_content: object, content_size_limit: int = 150) -> None:
         """

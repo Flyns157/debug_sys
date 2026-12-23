@@ -30,9 +30,12 @@ class LogManager:
             self.loggers[name] = logger
 
     def __getattr__(self, name: str) -> Logger:
-        # Access the logger by its name
-        if name in self.loggers:
-            return self.loggers[name]
+        """Donne accès à un logger par son nom, comme un attribut."""
+        # copy et pickle lisent des attributs avant que loggers existe : passer par
+        # self.loggers rappellerait __getattr__ sans fin.
+        loggers = vars(self).get("loggers", {})
+        if name in loggers:
+            return loggers[name]
         raise AttributeError(f"'LogManager' object has no attribute '{name}'")
 
     def __getitem__(self, name: str) -> Logger:

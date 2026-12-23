@@ -19,6 +19,7 @@ Les changements des versions 3.4.6 et antérieures n'ont pas été consignés ic
 
 ### Corrigé
 
+- `copy.copy()`, `copy.deepcopy()` et `pickle` fonctionnent sur un `LogManager` au lieu de lever `RecursionError`. (#17)
 - `print_logs(0)` n'affiche plus tout le fichier, et un nombre de lignes négatif lève `ValueError` (#19).
 - `LogManager(...)` lève une `ValueError` quand deux loggers ont le même nom, au lieu de remplacer le premier par le second. (#15)
 - Les exceptions, les nombres, `None` et tout autre objet passé comme message, ou dans une liste de types, sont enregistrés sous leur forme `str()` au lieu de produire une ligne `LOG_ERROR`. (#8)

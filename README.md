@@ -72,6 +72,8 @@ log_manager.clear_logs('example_logger', archive=True, saving_folder='archive/')
 
 The archive is named after the date of the first entry, for example `2026-12-23_141705.log`. If that name is taken, `_1`, `_2`, etc. is added, so an existing archive is never overwritten. An empty log creates no archive.
 
+Entry numbers continue from the highest number already in the file when an existing log is reopened. A single `Logger` can be shared between threads. Several `Logger` objects or processes writing to the same file are not coordinated.
+
 Accessing Loggers: You can access loggers directly via their names.
 
 ```python

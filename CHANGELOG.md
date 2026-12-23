@@ -30,3 +30,4 @@ Les changements des versions 3.4.6 et antérieures n'ont pas été consignés ic
 - `clear_logs()` n'écrase plus une archive existante : un suffixe `_1`, `_2`, etc. est ajouté si le nom est déjà pris. Le nom est une date valide quel que soit le numéro de la première entrée, et un log vide ne crée plus d'archive. (#5)
 - Un message plus long que `content_size_limit` se termine par « … », compris dans la limite, au lieu d'être coupé sans aucun signe. (#10)
 - `Logger('logs/app.log')` crée les dossiers parents manquants au lieu de lever `FileNotFoundError`. (#12)
+- La numérotation des entrées reprend après le plus grand numéro déjà présent à l'ouverture d'un fichier existant, au lieu de repartir à 1. Les numéros restent uniques et dans l'ordre quand plusieurs threads partagent un `Logger`, et `clear_logs()` n'efface plus un message écrit par un autre thread pendant l'archivage. (#13)

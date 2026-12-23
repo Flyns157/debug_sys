@@ -171,7 +171,12 @@ Tests live in the `tests` folder, with one `test_<topic>.py` file per topic. Git
 1. On `dev`, set `__version__` in `debug_sys/__init__.py` and move the "Non publié" lines of CHANGELOG.md under a `## X.Y.Z - YYYY-MM-DD` heading.
 2. Open a pull request from `dev` to `main` and merge it.
 
-GitHub Actions then runs the tests, puts the `vX.Y.Z` tag on the merged commit and creates a GitHub release with the changelog notes, the wheel and the source archive. If that version already has a tag, nothing is released. Packages are not uploaded to PyPI.
+GitHub Actions then runs the tests, puts the `vX.Y.Z` tag on the merged commit and creates a GitHub release with the changelog notes, the wheel and the source archive. If that version already has a tag, nothing is released.
+
+The same packages are then uploaded to PyPI, once a reviewer approves the `pypi` deployment on the workflow run page. This needs two settings, made once:
+
+- On GitHub, a `pypi` environment with at least one required reviewer. Without it, nothing is uploaded.
+- On PyPI, a trusted publisher for the project: owner `Flyns157`, repository `debug_sys`, workflow `release.yml`, environment `pypi`.
 
 ## Features
 Multiple Loggers: Manage multiple loggers with different configurations.

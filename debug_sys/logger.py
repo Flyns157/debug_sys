@@ -163,7 +163,8 @@ class Logger:
             Par défaut, None.
 
         Retourne :
-        - bool : True si le fichier log a été effacé et éventuellement archivé avec succès, False sinon.
+        - bool : True si le fichier log a été effacé et éventuellement archivé avec succès, False sinon,
+            par exemple si le fichier log n'existe pas.
 
         """
 
@@ -178,6 +179,7 @@ class Logger:
                     log_file.write('')
                     log_file.truncate()
                 return True
+            return False
         except Exception as e:
             print(f"Une erreur s'est produite : {e}")
             return False

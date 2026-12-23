@@ -8,6 +8,8 @@ Les changements des versions 3.4.6 et antérieures n'ont pas été consignés ic
 
 ## Non publié
 
+## 4.0.0 - 2026-12-23
+
 ### Ajouté
 
 - `DebugSys.critical()` enregistre un message de niveau `CRITICAL`. (#14)
@@ -21,8 +23,6 @@ Les changements des versions 3.4.6 et antérieures n'ont pas été consignés ic
 - **Changement incompatible :** `add_logger()` lève une `ValueError` quand un logger porte déjà ce nom, au lieu de le remplacer sans avertir. Pour le remplacer volontairement, retirez-le d'abord : `del manager.loggers['api']`. (#45)
 - Les messages d'erreur de `LogManager` encore en anglais (argument qui n'est pas un `Logger`, attribut ou logger inconnu) sont en français. Les types d'exception ne changent pas. (#22)
 - La ligne écrite à la création d'un fichier de log devient `INITIALISATION DU LOGGER ET CRÉATION DU FICHIER LOG`, au lieu de `INITIALIZE LOGGER AND CREATE FILE LOG`. (#22)
-
-### Supprimé
 
 ### Corrigé
 

@@ -1,0 +1,151 @@
+# Publie sur GitHub la version courante quand elle arrive sur main, puis sur PyPI
+# après l'accord d'un approbateur de l'environnement « pypi ».
+#
+# Une version déjà taguée n'est jamais republiée : une fusion qui ne change pas
+# le numéro de version ne crée ni tag ni release.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Version à publier
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      publier: ${{ steps.version.outputs.publier }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Tout l'historique, pour connaître les tags existants.
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Lire la version et ses notes
+        id: version
+        run: |
+          python .github/scripts/publication.py notes.md > sorties.txt
+          tee -a "$GITHUB_OUTPUT" < sorties.txt
+      - name: Construire le wheel et l'archive source
+        if: steps.version.outputs.publier == 'true'
+        run: |
+          python -m pip install build
+          python -m build --outdir dist
+      - uses: actions/upload-artifact@v7
+        if: steps.version.outputs.publier == 'true'
+        with:
+          name: release
+          path: |
+            notes.md
+            dist/
+          if-no-files-found: error
+          # Permet de relancer tout le workflow.
+          overwrite: true
+
+  tests:
+    name: Tests
+    needs: version
+    if: needs.version.outputs.publier == 'true'
+    uses: ./.github/workflows/tests.yml
+
+  publier:
+    name: Tag et release GitHub
+    # Ignoré si les tests échouent ou si la version est déjà publiée.
+    needs: [version, tests]
+    runs-on: ubuntu-latest
+    # Deux fusions rapprochées sont publiées l'une après l'autre. Limité à ce job :
+    # une version qui attend l'accord pour PyPI ne bloque pas la suivante.
+    concurrency:
+      group: release
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+      - name: Poser le tag annoté sur le commit de main
+        run: |
+          if commit=$(git rev-parse --quiet --verify "refs/tags/$TAG^{commit}"); then
+            # Une fusion rapprochée du même numéro a pu être publiée entre-temps : ses
+            # paquets ne doivent pas être confondus avec ceux de ce commit.
+            if [ "$commit" != "$GITHUB_SHA" ]; then
+              echo "::error::Le tag $TAG désigne déjà un autre commit ($commit)."
+              exit 1
+            fi
+            echo "Le tag $TAG existe déjà sur ce commit."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag --annotate "$TAG" --message "Version ${TAG#v}"
+            git push origin "refs/tags/$TAG"
+          fi
+      - name: Créer la release avec les paquets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "La release $TAG existe déjà."
+          else
+            gh release create "$TAG" release/dist/* \
+              --verify-tag --title "$TAG" --notes-file release/notes.md
+          fi
+
+  accord:
+    name: Accord exigé pour PyPI
+    needs: publier
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      protege: ${{ steps.accord.outputs.protege }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Vérifier que l'environnement pypi a un approbateur
+        id: accord
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Environnement absent ou illisible : traité comme non protégé.
+          gh api "repos/$GITHUB_REPOSITORY/environments/pypi" > environnement.json \
+            || echo '{}' > environnement.json
+          python3 .github/scripts/accord_pypi.py < environnement.json > sortie.txt
+          tee -a "$GITHUB_OUTPUT" < sortie.txt
+          if grep --quiet 'protege=false' sortie.txt; then
+            echo "::warning::Rien n'est envoyé sur PyPI : l'environnement « pypi » n'a pas d'approbateur. Réglez-le, puis relancez ce job."
+          fi
+
+  pypi:
+    name: Envoi sur PyPI
+    needs: accord
+    if: needs.accord.outputs.protege == 'true'
+    runs-on: ubuntu-latest
+    # Le job attend ici l'accord d'un approbateur.
+    environment:
+      name: pypi
+      url: https://pypi.org/project/debug-sys/
+    permissions:
+      # Publication de confiance : aucun jeton PyPI n'est stocké.
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: release/dist/
+          # Permet de relancer un envoi interrompu entre deux fichiers.
+          skip-existing: true

@@ -1,5 +1,4 @@
 """Tests de la création du dossier parent du fichier de log par le constructeur de Logger."""
-import contextlib
 import os
 import tempfile
 import unittest
@@ -43,8 +42,11 @@ class TestDossierParent(unittest.TestCase):
         self.assertCountEqual(os.listdir(dossier), ["app.log", "autre.txt"])
 
     def test_nom_de_fichier_sans_dossier(self):
-        with contextlib.chdir(self.dossier):
-            self._verifier_log("app.log")
+        # contextlib.chdir n'existe qu'à partir de Python 3.11. Le retour au dossier initial
+        # s'exécute avant la suppression du dossier temporaire, que Windows refuserait sinon.
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(self.dossier)
+        self._verifier_log("app.log")
 
         self.assertEqual(os.listdir(self.dossier), ["app.log"])
 

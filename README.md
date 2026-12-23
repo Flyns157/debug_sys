@@ -97,6 +97,7 @@ We welcome contributions to DEBUGSYS! If you would like to contribute, please fo
 
 Fork the repository
 Create your feature branch (git checkout -b feature/NewFeature)
+If the behavior changes, add a line to the "Non publié" (unreleased) section of CHANGELOG.md
 Commit your changes (git commit -m 'Add some NewFeature')
 Push to the branch (git push origin feature/NewFeature)
 Open a pull request

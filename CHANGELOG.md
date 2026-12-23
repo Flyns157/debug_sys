@@ -15,3 +15,5 @@ Les changements des versions 3.4.6 et antérieures n'ont pas été consignés ic
 ### Supprimé
 
 ### Corrigé
+
+- Les exceptions, les nombres, `None` et tout autre objet passé comme message, ou dans une liste de types, sont enregistrés sous leur forme `str()` au lieu de produire une ligne `LOG_ERROR` (#8).

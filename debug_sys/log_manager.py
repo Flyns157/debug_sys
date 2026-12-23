@@ -34,14 +34,15 @@ class LogManager:
         """
         self.loggers[name] = Logger(file)
 
-    def log(self, name: str, msg_type: str | list[str], msg_content: str, content_size_limit: int = 150) -> None:
+    def log(self, name: str, msg_type: object | list[object], msg_content: object, content_size_limit: int = 150) -> None:
         """
         Enregistre un message dans le fichier journal d'un logger spécifié.
 
         Args:
             name (str): Le nom du logger dans lequel enregistrer le message.
-            msg_type (str | list[str]): Le ou les types du message à enregistrer.
-            msg_content (str): Le contenu du message à enregistrer.
+            msg_type (object | list[object]): Le ou les types du message à enregistrer, convertis avec str().
+            msg_content (object): Le contenu du message à enregistrer (texte, exception, nombre, None...),
+                                  converti avec str().
             content_size_limit (int, optional): La limite de taille du contenu du message.
                                                 Par défaut, elle est fixée à 150 caractères.
 

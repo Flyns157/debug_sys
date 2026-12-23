@@ -11,6 +11,7 @@ DEBUGSYS is a custom implementation of a debugging system designed to provide de
     - [Installation](#installation)
     - [Usage](#usage)
     - [Additional Usage Examples](#additional-usage-examples)
+    - [Running the Tests](#running-the-tests)
   - [Features](#features)
   - [Contributing](#contributing)
   - [License](#license)
@@ -74,6 +75,15 @@ Accessing Loggers: You can access loggers directly via their names.
 ```python
 log_manager.EXAMPLE_LOGGER.log('ERROR', 'An error occurred.')
 ```
+
+### Running the Tests
+From the project root, run the whole test suite with:
+
+```bash
+python -m unittest discover -v
+```
+
+Tests live in the `tests` folder, with one `test_<topic>.py` file per topic. GitHub Actions runs them on every pull request and on every push to `dev`.
 
 ## Features
 Multiple Loggers: Manage multiple loggers with different configurations.

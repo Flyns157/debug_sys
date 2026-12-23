@@ -1,4 +1,5 @@
-# Publie sur GitHub la version courante quand elle arrive sur main.
+# Publie sur GitHub la version courante quand elle arrive sur main, puis sur PyPI
+# après l'accord d'un approbateur de l'environnement « pypi ».
 #
 # Une version déjà taguée n'est jamais republiée : une fusion qui ne change pas
 # le numéro de version ne crée ni tag ni release.
@@ -10,10 +11,6 @@ on:
 
 permissions:
   contents: read
-
-# Deux fusions rapprochées sont traitées l'une après l'autre.
-concurrency:
-  group: release
 
 jobs:
   version:
@@ -62,6 +59,10 @@ jobs:
     # Ignoré si les tests échouent ou si la version est déjà publiée.
     needs: [version, tests]
     runs-on: ubuntu-latest
+    # Deux fusions rapprochées sont publiées l'une après l'autre. Limité à ce job :
+    # une version qui attend l'accord pour PyPI ne bloque pas la suivante.
+    concurrency:
+      group: release
     permissions:
       contents: write
     env:
@@ -94,3 +95,51 @@ jobs:
             gh release create "$TAG" release/dist/* \
               --verify-tag --title "$TAG" --notes-file release/notes.md
           fi
+
+  accord:
+    name: Accord exigé pour PyPI
+    needs: publier
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      protege: ${{ steps.accord.outputs.protege }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Vérifier que l'environnement pypi a un approbateur
+        id: accord
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Environnement absent ou illisible : traité comme non protégé.
+          gh api "repos/$GITHUB_REPOSITORY/environments/pypi" > environnement.json \
+            || echo '{}' > environnement.json
+          python3 .github/scripts/accord_pypi.py < environnement.json > sortie.txt
+          tee -a "$GITHUB_OUTPUT" < sortie.txt
+          if grep --quiet 'protege=false' sortie.txt; then
+            echo "::warning::Rien n'est envoyé sur PyPI : l'environnement « pypi » n'a pas d'approbateur. Réglez-le, puis relancez ce job."
+          fi
+
+  pypi:
+    name: Envoi sur PyPI
+    needs: accord
+    if: needs.accord.outputs.protege == 'true'
+    runs-on: ubuntu-latest
+    # Le job attend ici l'accord d'un approbateur.
+    environment:
+      name: pypi
+      url: https://pypi.org/project/debug-sys/
+    permissions:
+      # Publication de confiance : aucun jeton PyPI n'est stocké.
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: release/dist/
+          # Permet de relancer un envoi interrompu entre deux fichiers.
+          skip-existing: true

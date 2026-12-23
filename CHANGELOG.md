@@ -15,3 +15,5 @@ Les changements des versions 3.4.6 et antérieures n'ont pas été consignés ic
 ### Supprimé
 
 ### Corrigé
+
+- `clear_logs()` n'échoue plus sur les messages accentués quand l'encodage du système n'est pas UTF-8 : les fichiers de log et leurs archives sont toujours lus et écrits en UTF-8. (#4)

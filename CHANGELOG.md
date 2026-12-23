@@ -17,6 +17,8 @@ Les changements des versions 3.4.6 et antérieures n'ont pas été consignés ic
 
 - **Incompatible :** les loggers passés à `LogManager(...)` sans mot-clé sont nommés d'après leur fichier seul, sans dossier ni extension `.log`. `l/a.log` donne `A` au lieu de `L/A`, et `app.2026.log` donne `APP.2026` au lieu de `APP`. (#15)
 - **Changement incompatible :** `LogManager.clear_logs()` lève une `ValueError` pour un logger inconnu, comme `log()` et `print_logs()`, au lieu d'afficher un message et de renvoyer `False` (#18).
+- Les messages d'erreur de `LogManager` encore en anglais (argument qui n'est pas un `Logger`, attribut ou logger inconnu) sont en français. Les types d'exception ne changent pas. (#22)
+- La ligne écrite à la création d'un fichier de log devient `INITIALISATION DU LOGGER ET CRÉATION DU FICHIER LOG`, au lieu de `INITIALIZE LOGGER AND CREATE FILE LOG`. (#22)
 
 ### Supprimé
 

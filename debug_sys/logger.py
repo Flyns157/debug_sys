@@ -71,7 +71,7 @@ class Logger:
 
     def _first_line(self) -> str:
         """Renvoie le texte écrit à la création du fichier."""
-        return f'(-) : {datetime.now()} : INITIALIZE LOGGER AND CREATE FILE LOG\n'
+        return f'(-) : {datetime.now()} : INITIALISATION DU LOGGER ET CRÉATION DU FICHIER LOG\n'
 
     def _number_of(self, line: str) -> int:
         """Renvoie le numéro de l'entrée contenue dans une ligne, ou 0 si elle n'en a pas."""

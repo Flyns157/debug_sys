@@ -35,7 +35,7 @@ class TestNomFichier(unittest.TestCase):
                 with open(os.path.join(dossier, attendu), encoding="utf-8") as fichier:
                     lignes = fichier.read().splitlines()
                 self.assertEqual(len(lignes), 2)
-                self.assertIn("INITIALIZE LOGGER", lignes[0])
+                self.assertIn("INITIALISATION DU LOGGER", lignes[0])
                 self.assertIn("bonjour", lignes[1])
 
     def test_fichier_homonyme_sans_extension_intact(self):
@@ -45,7 +45,7 @@ class TestNomFichier(unittest.TestCase):
         Logger(self._chemin("foo")).log("INFO", "bonjour")
 
         self.assertEqual(self._lire("foo"), "données")
-        self.assertIn("INITIALIZE LOGGER", self._lire("foo.log"))
+        self.assertIn("INITIALISATION DU LOGGER", self._lire("foo.log"))
 
     def test_fichier_log_existant_conserve(self):
         with open(self._chemin("foo.log"), "w", encoding="utf-8") as fichier:

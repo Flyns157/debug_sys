@@ -22,7 +22,7 @@ class LogManager:
         """
         for logger in args + tuple(kwargs.values()):
             if not isinstance(logger, Logger):
-                raise TypeError(f"All arguments must be of type 'Logger', not '{type(logger).__name__}'")
+                raise TypeError(f"Tous les arguments doivent être de type 'Logger', et non '{type(logger).__name__}'")
         self.loggers = dict(kwargs)
         for logger in args:
             name = os.path.basename(logger.file).removesuffix('.log').upper()
@@ -52,13 +52,13 @@ class LogManager:
         loggers = vars(self).get("loggers", {})
         if name in loggers:
             return loggers[name]
-        raise AttributeError(f"'LogManager' object has no attribute '{name}'")
+        raise AttributeError(f"L'objet 'LogManager' n'a pas d'attribut '{name}'")
 
     def __getitem__(self, name: str) -> Logger:
         # Access the logger by its name using subscript notation
         if name in self.loggers:
             return self.loggers[name]
-        raise KeyError(f"'LogManager' object has no logger '{name}'")
+        raise KeyError(f"L'objet 'LogManager' n'a pas de logger '{name}'")
 
     def add_logger(self, name: str, file: str = 'gaza.log') -> None:
         """

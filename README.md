@@ -74,6 +74,8 @@ The archive is named after the date of the first entry, for example `2026-12-23_
 
 The `saving_folder` must already exist. If it does not, the archive is saved next to the log file and a `UserWarning` names both folders.
 
+Entry numbers continue from the highest number already in the file when an existing log is reopened. A single `Logger` can be shared between threads. Several `Logger` objects or processes writing to the same file are not coordinated.
+
 Accessing Loggers: You can access loggers directly via their names.
 
 ```python

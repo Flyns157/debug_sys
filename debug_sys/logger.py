@@ -3,30 +3,71 @@ from itertools import count
 import os
 import re
 import sys
+import threading
 import warnings
 
 # Début d'une entrée : « (numéro) : AAAA-MM-JJ HH:MM:SS », le numéro étant « - » à la création du fichier.
 ENTRY_DATE = re.compile(r'\((?:[0-9]+|-)\) : ([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2})')
 
+# Numéro d'une entrée. La borne écarte les nombres démesurés d'un fichier abîmé, que int() peut refuser.
+ENTRY_NUMBER = re.compile(r'\(([0-9]{1,18})\) : [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}')
+
+# Termine un message coupé. Un seul caractère : il tient dans toute limite d'au moins 1.
+TRUNCATION_MARK = '…'
+
 class Logger:
     """
     Classe pour enregistrer des messages dans un fichier journal.
+
+    Un même Logger peut être partagé entre plusieurs threads : les numéros restent uniques et dans
+    l'ordre du fichier. Deux Logger, ou deux processus, qui écrivent dans le même fichier ne sont pas
+    coordonnés.
     """
     def __init__(self, file: str = 'gaza.log'):
         """
         Initialise un objet Logger.
 
+        Si le fichier existe déjà, la numérotation reprend après le plus grand numéro présent.
+
         Args:
-            file (str, optional): Le nom du fichier journal. Par défaut, 'gaza.log'.
+            file (str, optional): Le nom du fichier journal, créé s'il n'existe pas,
+                                  avec ses dossiers parents.
+                                  L'extension '.log' est ajoutée si elle manque. Par défaut, 'gaza.log'.
 
         Retourne:
             None
         """
         self.file = file if file.endswith('.log') else file + '.log'
-        self.num_log = 0
+        # Réentrant : un log() déclenché pendant un autre dans le même thread (signal, __del__) ne bloque pas.
+        self._lock = threading.RLock()
+        self.num_log = self._last_number()
         # create the file log
-        if not os.path.exists(file):
-            with open(file, 'w', encoding="UTF8") as file:file.write(f'(-) : {datetime.now()} : INITIALIZE LOGGER AND CREATE FILE LOG\n')
+        if not os.path.exists(self.file):
+            folder = os.path.dirname(self.file)
+            if folder:  # Vide pour un nom de fichier sans dossier.
+                os.makedirs(folder, exist_ok=True)
+            with open(self.file, 'w', encoding="UTF8") as log_file:
+                log_file.write(f'(-) : {datetime.now()} : INITIALIZE LOGGER AND CREATE FILE LOG\n')
+
+    def __getstate__(self) -> dict:
+        """Exclut le verrou, que copy et pickle ne savent pas copier."""
+        state = self.__dict__.copy()
+        del state['_lock']
+        return state
+
+    def __setstate__(self, state: dict) -> None:
+        """Restaure une copie en lui donnant son propre verrou."""
+        self.__dict__.update(state)
+        self._lock = threading.RLock()
+
+    def _last_number(self) -> int:
+        """Renvoie le plus grand numéro d'entrée du fichier, ou 0 s'il est absent, illisible ou sans numéro."""
+        try:
+            # Des octets invalides ne doivent pas masquer les numéros des autres lignes.
+            with open(self.file, 'r', encoding="UTF8", errors='replace') as file:
+                return max((int(entry[1]) for entry in map(ENTRY_NUMBER.match, file) if entry), default=0)
+        except OSError:
+            return 0
 
     def log(self, msg_type: object | list[object], msg_content: object, content_size_limit: int = 150) -> None:
         """
@@ -35,7 +76,10 @@ class Logger:
         Cette fonction ajoute une nouvelle entrée dans le fichier journal spécifié,
         avec un numéro d'entrée, la date et l'heure actuelles, le type de message et
         le contenu du message. Si le contenu du message dépasse la limite de taille
-        spécifiée, seuls les premiers caractères jusqu'à la limite sont enregistrés.
+        spécifiée, il est coupé et se termine par « … », compris dans la limite.
+
+        Une entrée occupe toujours une seule ligne : les sauts de ligne du type et du
+        contenu sont échappés (un retour à la ligne devient les deux caractères \\n).
 
         Args:
             msg_type (object | list[object]): Le ou les types du message à enregistrer, convertis avec str().
@@ -43,18 +87,49 @@ class Logger:
                                   converti avec str().
             content_size_limit (int, optional): La limite de taille du contenu du message.
                                                 Par défaut, elle est fixée à 150 caractères.
+                                                Elle s'applique avant l'échappement des sauts de ligne.
 
         Retourne:
             None
         """
-        self.num_log += 1
+        # Les conversions en texte appellent du code de l'appelant : les faire avant de prendre le verrou.
         try:
             if isinstance(msg_type, (list, tuple)): msg_type = ' | '.join(map(str, msg_type))
-            with open(self.file, 'a', encoding="UTF8") as file:
-                file.write(f'({self.num_log}) : {datetime.now()} : {msg_type} : {str(msg_content)[:content_size_limit]}\n')
+            entry = self._escape_line_breaks(f'{msg_type} : {self._truncate(str(msg_content), content_size_limit)}')
         except Exception as e:
-            with open(self.file, 'a', encoding="UTF8") as file:
-                file.write(f'({self.num_log}) : {datetime.now()} : LOG_ERROR : {e}\n')
+            entry = self._error_entry(e)
+        with self._lock:
+            self.num_log += 1
+            try:
+                self._write_entry(entry)
+            except Exception as e:
+                self._write_entry(self._error_entry(e))
+
+    def _write_entry(self, entry: str) -> None:
+        """Ajoute une entrée au fichier avec le numéro courant et l'heure actuelle. Le verrou doit être pris."""
+        with open(self.file, 'a', encoding="UTF8") as file:
+            file.write(f'({self.num_log}) : {datetime.now()} : {entry}\n')
+
+    @classmethod
+    def _error_entry(cls, error: Exception) -> str:
+        """Renvoie le texte de l'entrée qui remplace un message impossible à enregistrer."""
+        return f'LOG_ERROR : {cls._escape_line_breaks(str(error))}'
+
+    @staticmethod
+    def _truncate(text: str, limit: int | None) -> str:
+        """
+        Coupe un texte plus long que la limite et le termine par TRUNCATION_MARK, compris dans la limite.
+
+        Une limite nulle ou négative donne un texte vide, et None ne coupe rien.
+        """
+        if limit is None or len(text) <= limit:
+            return text
+        return text[:limit - len(TRUNCATION_MARK)] + TRUNCATION_MARK if limit > 0 else ''
+
+    @staticmethod
+    def _escape_line_breaks(text: str) -> str:
+        """Remplace chaque saut de ligne reconnu par str.splitlines() par sa forme échappée visible."""
+        return ''.join(repr(char)[1:-1] if char.splitlines() == [''] else char for char in text)
 
     def clear_logs(self, archive: bool = True, saving_folder: str = None) -> bool:
         """
@@ -63,6 +138,9 @@ class Logger:
         L'archive porte la date de la première entrée (AAAA-MM-JJ_HHMMSS.log), suivie de _1, _2, etc. si
         ce nom est déjà pris : une archive existante n'est jamais écrasée. Un log vide n'est pas archivé.
         Si l'archivage échoue, le fichier log est conservé tel quel.
+
+        Un message enregistré par un autre thread pendant l'opération est écrit après l'effacement, et la
+        numérotation continue sans repartir à 1.
 
         Paramètres :
         - archive (bool, facultatif) : Si True, le fichier log sera archivé avant d'être effacé.
@@ -76,13 +154,14 @@ class Logger:
         - UserWarning : Si une archive doit être créée et que saving_folder n'est pas un dossier existant.
 
         Retourne :
-        - bool : True si le fichier log a été effacé et éventuellement archivé avec succès, False sinon.
+        - bool : True si le fichier log a été effacé et éventuellement archivé avec succès, False sinon,
+            par exemple si le fichier log n'existe pas.
 
         """
 
         try:
             if os.path.isfile(self.file):
-                with open(self.file, 'r+', encoding="UTF8") as log_file:
+                with self._lock, open(self.file, 'r+', encoding="UTF8") as log_file:
                     logs = log_file.read()
                     if archive and logs:
                         self._write_archive(self._archive_folder(saving_folder), logs)
@@ -90,6 +169,7 @@ class Logger:
                     log_file.write('')
                     log_file.truncate()
                 return True
+            return False
         except Exception as e:
             print(f"Une erreur s'est produite : {e}")
             return False
@@ -152,14 +232,21 @@ class Logger:
 
         Args:
             num_lines (int, optional): Le nombre de lignes à afficher. Par défaut, 10.
+                                       Avec 0, rien n'est affiché.
 
         Retourne:
             None
+
+        Lève:
+            ValueError: Si num_lines est négatif.
         """
+        if num_lines < 0:
+            raise ValueError(f"Le nombre de lignes doit être positif ou nul : {num_lines}")
         try:
             with open(self.file, 'r', encoding="UTF8") as file:
-                lines = file.readlines()[-num_lines:]
-                for line in lines:
+                lines = file.readlines()
+                # Un découpage [-num_lines:] renverrait tout le fichier pour 0.
+                for line in lines[max(len(lines) - num_lines, 0):]:
                     print(line.strip())
         except Exception as e:
             print(f"Une erreur s'est produite : {e}")

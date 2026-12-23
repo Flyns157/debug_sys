@@ -106,9 +106,13 @@ class LogManager:
         Args:
             name (str): Le nom du logger dont les messages seront affichés.
             limit (int, optional): Le nombre de messages à afficher. Par défaut, 10.
+                                   Avec 0, rien n'est affiché.
 
         Retourne:
             None
+
+        Lève:
+            ValueError: Si le logger n'existe pas ou si limit est négatif.
         """
         if name in self.loggers:
             self.loggers[name].print_logs(limit)
